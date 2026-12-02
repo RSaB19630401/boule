@@ -50,5 +50,14 @@ Fünf Reiter: **Messen** (Kamera → die 6 nächsten Kugeln mit Abstand), **Spie
 - Einzeln oder Gruppe (Auswahlreihenfolge = Wurfreihenfolge), „Gast“ ohne Statistik; laufende Einheit übersteht einen Neustart.
 - Auswertung je Spieler und Bereich; Trainings sind im Export enthalten.
 
+## Mein Trainingsplan (v9)
+- Im Trainer ganz oben: Plan je Spieler nach dem Karteikarten-Prinzip (Leitner), Abstände nach **Plan-Einheiten**, nicht nach Tagen.
+- Stufen: 1 Lernen (jede Einheit) · 2 (jede 2.) · 3 (jede 4.) · 4 Gekonnt (jede 8.) · 5 (jede 16.). Stufe 1 → 2 nach Zielwert 2× in Folge (1–3 einstellbar), danach Ziel erreicht = Stufe hoch, verfehlt = Stufe runter.
+- 12 Übungskarten für Anfänger: Legen 6/7/8/9/10 m, hoch legen über Sperre, Zufallsdistanz, kurz–lang, Schweinchen werfen, Schießen 6/7/8 m. Schwerere Karten werden freigeschaltet, wenn die leichtere Stufe 2 erreicht.
+- Jede Einheit: 4 Übungen, 75 % Legen / 25 % Schießen (einstellbar); zuerst fällige Karten mit niedriger Stufe, freie Plätze mit vorgezogenen Karten (zählen nicht für die Stufe).
+- Messwert: Legen = Anteil ≤ 30 cm, Schießen = Trefferquote, Schweinchen = Anteil im Zielbereich ± 50 cm. Startziele je Karte, änderbar (±5 %).
+- Fortschritt: Stufen-Punkte, Mini-Verlauf je Karte, Detailansicht mit Diagramm und Verlauf inkl. Boden (fest/normal/lose), Trend Start → zuletzt.
+- Pläne sind im Export enthalten; Import übernimmt fehlende oder weiter fortgeschrittene Pläne.
+
 ## Ideen für später
 Turniermodus (Supermêlée), Trainer (Legen/Schießen mit Messung), Messung direkt in den Spielstand übernehmen.
