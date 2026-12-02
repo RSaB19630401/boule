@@ -88,8 +88,56 @@
   const CATS = [
     { k: 'legen', label: 'Legen', icon: '◎' }, { k: 'schiessen', label: 'Schießen', icon: '✕' },
     { k: 'praezision', label: 'Präzisionsschießen', icon: '◉' }, { k: 'situation', label: 'Taktik', icon: '?' },
+    { k: 'schweinchen', label: 'Schweinchen werfen', icon: '•' },
   ];
-  const OUT = { zones: ZONES, shot: SHOT, shotjack: SHOT_JACK, hit: HIT, prec: PREC };
+  const JACKT = [ // Schweinchen werfen: liegt es im Bereich ± 50 cm um die angesagte Distanz?
+    { k: 'treffer', label: 'Im Zielbereich', pts: 1, cls: 'z1', hint: '± 50 cm um die angesagte Distanz' },
+    { k: 'fehl', label: 'Daneben', pts: 0, cls: 'z4', hint: 'zu kurz, zu lang oder ungültig' },
+  ];
+  const OUT = { zones: ZONES, shot: SHOT, shotjack: SHOT_JACK, hit: HIT, prec: PREC, jack: JACKT };
+
+  /* ---------- Trainingsplan: Übungskarten (Karteikarten-Prinzip) ----------
+   * Jede Karte misst einen Wert in %: Legen = Anteil ≤ 30 cm, Schießen = Trefferquote, Schweinchen = im Zielbereich.
+   * target = Startziel für Anfänger (im Plan je Karte änderbar); pre = wird freigeschaltet, wenn diese Karte Stufe 2 erreicht.
+   */
+  const rounds = (d, r, n, label) => Array.from({ length: r }, () => ({ dist: d, n, label: label || `${String(d).replace('.', ',')} m` }));
+  const LEG_TIPS = EX[0].tips, SHOT_TIPS = EX[3].tips;
+  const legHow = d => [`Schweinchen auf ${d} m legen (Abstand ab Kreisrand).`, '4 Runden à 3 Kugeln. Nach jeder Runde Zonen antippen oder per Kamera messen, dann wegräumen.', 'Gewertet wird der Anteil der Kugeln ≤ 30 cm.'];
+  const PLAN_EX = [
+    { id: 'PL6', cat: 'legen', title: 'Legen 6 m', target: 50, pre: null, make: () => rounds(6, 4, 3) },
+    { id: 'PL7', cat: 'legen', title: 'Legen 7 m', target: 45, pre: 'PL6', make: () => rounds(7, 4, 3) },
+    { id: 'PL8', cat: 'legen', title: 'Legen 8 m', target: 40, pre: 'PL7', make: () => rounds(8, 4, 3) },
+    { id: 'PL9', cat: 'legen', title: 'Legen 9 m', target: 35, pre: 'PL8', make: () => rounds(9, 4, 3) },
+    { id: 'PL10', cat: 'legen', title: 'Legen 10 m', target: 30, pre: 'PL9', make: () => rounds(10, 4, 3) },
+    { id: 'PLP', cat: 'legen', title: 'Hoch legen über Sperre', target: 30, pre: 'PL7', short: '7 m, Sperrkugel 1 m vor dem Schweinchen, 4 Runden à 3 Kugeln',
+      howto: ['Schweinchen auf 7 m, eine fremde Kugel 1 m davor genau auf die Linie zum Wurfkreis legen.', 'Die Sperrkugel darf nicht berührt werden – sonst zählt die Kugel als „> 50 cm“.', 'Gewertet wird der Anteil ≤ 30 cm.'],
+      tips: ['Hoch werfen (Portée): Aufsetzpunkt hinter der Sperrkugel, etwa 50–70 cm vor dem Schweinchen.', 'Viel Rückwärtsdrall, damit die Kugel nach dem Aufsetzen kaum noch rollt.', 'Arm höher durchschwingen als beim halbhohen Legen, Ablauf sonst gleich.'],
+      make: () => rounds(7, 4, 3, '7 m · Sperrkugel 1 m davor') },
+    { id: 'PLZ', cat: 'legen', title: 'Legen Zufallsdistanz', target: 35, pre: 'PL8', short: '4 Runden à 3 Kugeln, Distanz zufällig 6–10 m',
+      howto: ['Die App nennt je Runde eine Distanz.', 'Gewertet wird der Anteil ≤ 30 cm.'], tips: EX[1].tips, make: EX[1].make },
+    { id: 'PLK', cat: 'legen', title: 'Legen kurz – lang', target: 35, pre: 'PL10', short: 'Abwechselnd 6 und 10 m, 6 Runden à 2 Kugeln',
+      howto: ['Schweinchen nach jeder Runde umlegen.', 'Gewertet wird der Anteil ≤ 30 cm.'], tips: EX[2].tips, make: () => [6, 10, 6, 10, 6, 10].map(d => ({ dist: d, n: 2, label: `${d} m` })) },
+    { id: 'PJ', cat: 'schweinchen', title: 'Schweinchen werfen', target: 60, pre: null, mode: 'jack', short: '12 Würfe auf angesagte Distanzen zwischen 6 und 10 m',
+      howto: ['Die App sagt die Zieldistanz an. Zielbereich mit zwei Markierungen ± 50 cm abstecken.', 'Gültig ist ein Schweinchen 6–10 m vom Kreisrand entfernt und mindestens 1 m von Hindernissen/Auslinie (FIPJP Art. 7).', 'Gewertet wird der Anteil im Zielbereich.'],
+      tips: ['Wer das Schweinchen wirft, bestimmt die Distanz – ein großer Vorteil, wenn du deine Lieblingsdistanz sicher triffst.', 'Das Schweinchen ist leicht: flach und mit wenig Kraft werfen, Aufsetzpunkt etwa auf halber Strecke.', 'Gleicher Stand wie beim Legen, damit du danach nicht umstellen musst.'],
+      make: () => [6, 8, 10, 7, 9, 6].flatMap(d => [{ dist: d, n: 2, label: `Ziel ${d} m` }]) },
+    { id: 'PS6', cat: 'schiessen', title: 'Schießen 6 m', target: 40, pre: null, mode: 'shot', make: () => rounds(6, 2, 5) },
+    { id: 'PS7', cat: 'schiessen', title: 'Schießen 7 m', target: 35, pre: 'PS6', mode: 'shot', make: () => rounds(7, 2, 5) },
+    { id: 'PS8', cat: 'schiessen', title: 'Schießen 8 m', target: 30, pre: 'PS7', mode: 'shot', make: () => rounds(8, 2, 5) },
+  ].map(p => {
+    const mode = p.mode || 'zones', d = parseInt(p.title.match(/\d+/)?.[0], 10);
+    return { plan: true, mode,
+      short: p.short || (mode === 'shot' ? `2 Runden à 5 Schüsse auf eine freie Kugel aus ${d} m` : `4 Runden à 3 Kugeln auf ${d} m`),
+      howto: p.howto || (mode === 'shot' ? ['Zielkugel frei hinlegen, nach jedem Schuss Ergebnis antippen.', 'Gewertet wird die Trefferquote (Carreau zählt als Treffer). Schüsse davor sind erlaubt.'] : legHow(d)),
+      tips: p.tips || (mode === 'shot' ? SHOT_TIPS : LEG_TIPS), ...p };
+  });
+  EX.push(...PLAN_EX);
+  const METRIC = { zones: '≤ 30 cm', shot: 'Treffer', hit: 'Treffer', jack: 'im Zielbereich' };
+  const metricOf = (mode, res) => {
+    if (!res.length) return 0;
+    const good = res.filter(r => mode === 'zones' ? (r.k === 'z10' || r.k === 'z30') : r.k !== 'fehl').length;
+    return Math.round(100 * good / res.length);
+  };
 
   /* ---------- Taktik-Quiz: Situationen ----------
    * Positionen polar: [Abstand Kante–Schweinchen in cm, Winkel in Grad]; 90° = hinter dem Schweinchen,
@@ -264,10 +312,71 @@
   const pname = id => id === GAST ? 'Gast' : A.pName(id);
   const cm = mm => (mm / 10).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' cm';
 
+  /* ---------- Trainingsplan: Speicher und Stufenlogik ----------
+   * Stufe 1 = jede Einheit, 2 = jede 2., 3 = jede 4., 4 = jede 8., 5 = jede 16. Einheit (gezählt werden Plan-Einheiten, keine Tage).
+   * Stufe 1 → 2: Zielwert in „need“ Einheiten in Folge. Ab Stufe 2: Ziel erreicht → eine Stufe höher, verfehlt → eine Stufe zurück.
+   */
+  const IV = [0, 1, 2, 4, 8, 16];
+  const STAGE_TXT = ['', 'Lernen', 'Festigen', 'Festigen', 'Gekonnt', 'Gekonnt'];
+  const GROUND = { fest: 'fest/glatt', normal: 'normal', lose: 'lose/steinig' };
+  let plans = A.LS.get('plans', {});
+  const saveP = () => A.LS.set('plans', plans);
+  let planP = A.LS.get('planP', null), planCard = null, planMsg = null;
+  function newPlan() {
+    const cards = {};
+    PLAN_EX.forEach(d => { cards[d.id] = { stage: 1, streak: 0, last: null, target: d.target, open: !d.pre, hist: [] }; });
+    return { created: Date.now(), ratio: 75, per: 4, need: 2, count: 0, cards, sessions: [], day: null };
+  }
+  const bucket = d => d.cat === 'schiessen' ? 's' : 'l';
+  const isDue = (c, n) => c.last == null || n - c.last >= IV[c.stage];
+  const dueIn = (c, n) => c.last == null ? 0 : Math.max(0, c.last + IV[c.stage] - n);
+  function buildDay(pl) {
+    const n = pl.count + 1, open = PLAN_EX.filter(d => pl.cards[d.id].open);
+    const prio = (a, b) => pl.cards[a.id].stage - pl.cards[b.id].stage ||
+      (n - (pl.cards[b.id].last ?? -99) - IV[pl.cards[b.id].stage]) - (n - (pl.cards[a.id].last ?? -99) - IV[pl.cards[a.id].stage]);
+    const due = open.filter(d => isDue(pl.cards[d.id], n)).sort(prio);
+    const nl = Math.round(pl.per * pl.ratio / 100), want = { l: nl, s: pl.per - nl };
+    const pick = [];
+    ['l', 's'].forEach(b => due.filter(d => bucket(d) === b).slice(0, want[b]).forEach(d => pick.push(d.id)));
+    due.forEach(d => { if (pick.length < pl.per && !pick.includes(d.id)) pick.push(d.id); });
+    // Noch Platz? Karten vorziehen, die als Nächstes fällig wären (zählen nicht für die Stufe)
+    const extra = open.filter(d => !pick.includes(d.id)).sort((a, b) => dueIn(pl.cards[a.id], n) - dueIn(pl.cards[b.id], n) || pl.cards[a.id].stage - pl.cards[b.id].stage);
+    const ex = [];
+    extra.forEach(d => { if (pick.length + ex.length < pl.per) ex.push(d.id); });
+    const order = id => PLAN_EX.findIndex(d => d.id === id);
+    const cards = [...pick, ...ex].sort((a, b) => bucket(exById(a)).localeCompare(bucket(exById(b))) || order(a) - order(b));
+    return { n, date: Date.now(), ground: 'normal', cards, extra: ex, done: {} };
+  }
+  // Ergebnis einer Plan-Übung eintragen; liefert Text für die Zusammenfassung
+  function applyPlan(sess) {
+    const pl = plans[sess.plan.pid], day = pl && pl.day; if (!pl) return null;
+    const d = exById(sess.ex), c = pl.cards[sess.ex];
+    const res = sess.steps.filter(s => s.p === sess.plan.pid).flatMap(s => s.res);
+    const v = metricOf(d.mode, res), pass = v >= c.target, extra = !!(day && day.extra.includes(sess.ex));
+    const n = day ? day.n : pl.count + 1, before = c.stage, msgs = [];
+    c.hist.push({ n, date: sess.date, v, pass, tid: sess.id, ground: day ? day.ground : 'normal', extra, t: c.target });
+    if (!extra) {
+      if (c.stage === 1) {
+        c.streak = pass ? c.streak + 1 : 0;
+        if (c.streak >= pl.need) { c.stage = 2; c.streak = 0; }
+      } else if (pass) c.stage = Math.min(5, c.stage + 1);
+      else { c.stage--; c.streak = 0; }
+      c.last = n;
+    }
+    PLAN_EX.forEach(x => { const cc = pl.cards[x.id]; if (!cc.open && x.pre && pl.cards[x.pre].stage >= 2) { cc.open = true; msgs.push(`Neu freigeschaltet: ${x.title}`); } });
+    if (day) day.done[sess.ex] = { v, pass };
+    saveP();
+    return { v, pass, before, after: c.stage, streak: c.streak, need: pl.need, target: c.target, extra, msgs, metric: METRIC[d.mode] };
+  }
+  function closeDay(pl) {
+    const day = pl.day; if (!day) return;
+    pl.count = day.n; pl.sessions.push({ n: day.n, date: day.date, ground: day.ground, done: day.done }); pl.day = null; saveP();
+  }
+
   /* ---------- Ansichten ---------- */
   const root = $('trainRoot');
   let setupTheme = 'ls';
-  let view = S ? 'run' : 'home', setupEx = null, setupSel = [], statP = null, statCat = 'legen';
+  let view = S ? 'run' : 'home', setupEx = null, setupSel = [], setupPlan = null, statP = null, statCat = 'legen';
   function show(v) { view = v; render(); window.scrollTo(0, 0); }
 
   function render() {
@@ -276,12 +385,17 @@
     if (view === 'run') return S ? renderRun() : show('home');
     if (view === 'summary') return renderSummary();
     if (view === 'stats') return renderStats();
+    if (view === 'plan') return renderPlan();
+    if (view === 'pcard') return renderPlanCard();
   }
 
   function renderHome() {
+    const pl = planP && plans[planP], dueTxt = pl ? (pl.day ? `Einheit ${pl.day.n} läuft · ${Object.keys(pl.day.done).length}/${pl.day.cards.length} erledigt` : `${pl.count} Einheiten · nächste: Einheit ${pl.count + 1}`) : 'Übungen nach dem Karteikarten-Prinzip – mit Fortschritt';
     root.innerHTML = `
+      <div class="card exc" data-act="plan" style="border:2px solid var(--jack)"><div style="display:flex;gap:12px;align-items:center">
+        <span class="exi" style="background:var(--jack)">▦</span><div style="flex:1"><b>Mein Trainingsplan</b><div class="muted">${esc(dueTxt)}</div></div><span>›</span></div></div>
       <div class="row" style="margin-bottom:10px"><button class="btn block" data-act="stats">📊 Auswertung je Spieler</button></div>
-      ${CATS.map(c => `<h2 class="tcat">${c.label}</h2>` + EX.filter(e => e.cat === c.k).map(e => `
+      ${CATS.filter(c => EX.some(e => e.cat === c.k && !e.plan)).map(c => `<h2 class="tcat">${c.label}</h2>` + EX.filter(e => e.cat === c.k && !e.plan).map(e => `
         <div class="card exc" data-ex="${e.id}"><div style="display:flex;gap:12px;align-items:center">
           <span class="exi ${c.k}">${c.icon}</span><div style="flex:1"><b>${esc(e.title)}</b><div class="muted">${esc(e.short)}</div></div><span>›</span></div></div>`).join('')).join('')}`;
   }
@@ -289,11 +403,19 @@
   function renderSetup() {
     const e = setupEx, quiz = e.mode === 'quiz';
     const pl = A.players().filter(p => p.active !== false).sort((a, b) => a.name.localeCompare(b.name, 'de'));
-    root.innerHTML = `
-      <button class="btn" data-act="home">← Übungen</button>
+    const intro = `
       <div class="card" style="margin-top:10px"><h2>${esc(e.title)}</h2><p class="muted" style="margin:0 0 6px">${esc(e.short)}</p>
         <ul class="tips">${e.howto.map(h => `<li>${esc(h)}</li>`).join('')}</ul></div>
-      ${e.tips ? `<div class="card"><h2>💡 Worauf achten</h2><ul class="tips">${e.tips.map(h => `<li>${esc(h)}</li>`).join('')}</ul></div>` : ''}
+      ${e.tips ? `<div class="card"><h2>💡 Worauf achten</h2><ul class="tips">${e.tips.map(h => `<li>${esc(h)}</li>`).join('')}</ul></div>` : ''}`;
+    if (setupPlan) {
+      const c = plans[setupPlan].cards[e.id];
+      root.innerHTML = `<button class="btn" data-act="plan">← Mein Plan</button>${intro}
+        <div class="note" style="border-color:var(--jack);background:#fdeee8"><b>Ziel heute:</b> mindestens ${c.target} % ${esc(METRIC[e.mode])} · Stufe ${c.stage} (${STAGE_TXT[c.stage]})${c.stage === 1 ? ` · Serie ${c.streak}/${plans[setupPlan].need}` : ''}</div>
+        <button class="btn primary block" data-act="start">Übung starten (${esc(pname(setupPlan))})</button>`;
+      return;
+    }
+    root.innerHTML = `
+      <button class="btn" data-act="home">← Übungen</button>${intro}
       ${e.id === 'Q2' ? `<div class="card"><h2>Thema</h2><select class="f" id="qTheme">${Object.entries(THEMES).map(([k, v]) => `<option value="${k}" ${k === setupTheme ? 'selected' : ''}>${v} (${SIT.filter(x => x.th === k).length})</option>`).join('')}</select></div>` : ''}
       <div class="card"><h2>${quiz ? 'Wer löst die Aufgaben?' : 'Wer trainiert?'}</h2>
         <p class="muted" style="margin:0 0 6px">${quiz ? 'Ein Spieler oder Gast.' : 'Ein oder mehrere Spieler – die Reihenfolge der Auswahl ist die Wurfreihenfolge.'}</p>
@@ -310,6 +432,7 @@
     const steps = [];
     bl.forEach((b, bi) => setupSel.forEach(p => steps.push({ b: bi, p, res: [] })));
     S = { id: uid(), ex: e.id, date: Date.now(), players: [...setupSel], blocks: bl, steps, cur: 0 };
+    if (setupPlan) S.plan = { pid: setupPlan };
     saveS(); show('run');
   }
 
@@ -404,7 +527,105 @@
         return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:18px">${esc(pname(p))}</b><b>${main}</b></div>
           ${e.mode !== 'quiz' ? `<div class="chips" style="margin-top:8px">${outs.map(x => `<span class="ob ${x.cls}" style="padding:4px 10px;min-height:0;font-size:13px">${esc(x.label)}: ${o.counts[x.k] || 0}</span>`).join('')}</div>` : ''}
           ${o.mm && o.mm.length ? `<div class="muted" style="margin-top:6px">Gemessen: Ø ${cm(o.mm.reduce((a, b) => a + b, 0) / o.mm.length)} über ${o.mm.length} Kugeln</div>` : ''}</div>`; }).join('')}
-      <div class="row"><button class="btn primary" data-act="again">Nochmal</button><button class="btn" data-act="home">Übungen</button></div>`;
+      ${sess.plan && planMsg ? planBox(planMsg) : ''}
+      <div class="row">${sess.plan ? '<button class="btn primary" data-act="plan">Zurück zum Plan</button>' : '<button class="btn primary" data-act="again">Nochmal</button><button class="btn" data-act="home">Übungen</button>'}</div>`;
+  }
+  function planBox(m) {
+    const up = m.after > m.before, down = m.after < m.before;
+    const stageTxt = m.extra ? 'Vorgezogene Übung – zählt für den Fortschritt, nicht für die Stufe.'
+      : up ? `Stufe ${m.before} → <b>${m.after}</b> (${STAGE_TXT[m.after]}): kommt jetzt nur noch jede ${IV[m.after]}. Einheit.`
+      : down ? `Stufe ${m.before} → <b>${m.after}</b>: wird wieder öfter geübt (jede ${IV[m.after] === 1 ? '' : IV[m.after] + '. '}Einheit).`
+      : m.after === 1 ? `Stufe 1 · Serie ${m.streak}/${m.need} – ${m.pass ? 'weiter so, noch ' + (m.need - m.streak) + '× bis Stufe 2.' : 'Serie beginnt neu.'}`
+      : `Stufe ${m.after} bleibt (Höchststufe).`;
+    return `<div class="card" style="border:2px solid ${m.pass ? 'var(--ok)' : '#b44a35'}"><h2>${m.pass ? '✓ Ziel erreicht' : '✗ Ziel noch nicht erreicht'}</h2>
+      <div class="kpis"><div class="kpi"><b>${m.v} %</b><span>${esc(m.metric)}</span></div><div class="kpi"><b>${m.target} %</b><span>Ziel</span></div><div class="kpi"><b>${m.after}</b><span>Stufe</span></div></div>
+      <p style="margin:10px 0 0">${stageTxt}</p>${m.msgs.map(x => `<div class="note" style="border-color:var(--ok);background:#e3f1e7">🔓 ${esc(x)}</div>`).join('')}</div>`;
+  }
+
+  /* ---------- Trainingsplan: Ansichten ---------- */
+  const pips = st => `<span class="pips">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= st ? 'on' : ''}"></i>`).join('')}</span>`;
+  function spark(hist, target, w = 96, h = 28) { // letzte Ergebnisse als Balken, Ziel als gestrichelte Linie
+    const hs = hist.slice(-8); if (!hs.length) return '';
+    const bw = w / 8, y = v => h - 2 - (h - 4) * v / 100;
+    return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${hs.map((x, i) =>
+      `<rect x="${i * bw + 1}" y="${y(x.v)}" width="${bw - 2}" height="${Math.max(1, h - 2 - y(x.v))}" rx="1.5" fill="${x.extra ? 'var(--steel)' : x.pass ? 'var(--ok)' : '#b44a35'}"/>`).join('')}
+      <line x1="0" x2="${w}" y1="${y(target)}" y2="${y(target)}" stroke="var(--ink)" stroke-width="1" stroke-dasharray="3 2"/></svg>`;
+  }
+  function trend(pl, b) { // erste 3 vs. letzte 3 Ergebnisse je Bereich (ohne Schweinchen)
+    const all = PLAN_EX.filter(d => d.cat === b).flatMap(d => pl.cards[d.id].hist).sort((a, c) => a.date - c.date);
+    if (all.length < 4) return null;
+    const avg = a => Math.round(a.reduce((s, x) => s + x.v, 0) / a.length);
+    return [avg(all.slice(0, 3)), avg(all.slice(-3))];
+  }
+  function renderPlan() {
+    const ps = A.players().filter(p => p.active !== false).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    if (!ps.length) { root.innerHTML = `<button class="btn" data-act="home">← Übungen</button><div class="card" style="margin-top:10px"><h2>Mein Trainingsplan</h2><p>Lege dich zuerst im Reiter <b>Spieler</b> an – der Plan gehört zu einem Spieler, damit Ergebnisse und Statistik zusammenpassen.</p></div>`; return; }
+    if (!planP || !ps.some(p => p.id === planP)) { planP = (ps.find(p => plans[p.id]) || ps[0]).id; A.LS.set('planP', planP); }
+    const pl = plans[planP];
+    const head = `<button class="btn" data-act="home">← Übungen</button>
+      <div class="filters" style="margin-top:10px"><select class="f" id="planSel">${ps.map(p => `<option value="${p.id}" ${p.id === planP ? 'selected' : ''}>Plan von ${esc(p.name)}${plans[p.id] ? '' : ' (neu)'}</option>`).join('')}</select></div>`;
+    if (!pl) {
+      root.innerHTML = head + `<div class="card"><h2>Trainingsplan anlegen</h2>
+        <p style="margin-top:0">Der Plan stellt jede Einheit ${4} Übungen zusammen – 75 % Legen, 25 % Schießen. Was du sicher kannst, rückt nach hinten und kommt nur noch in größeren Abständen wieder:</p>
+        <table class="st"><tr><th>Stufe</th><th>kommt dran</th><th>weiter, wenn …</th></tr>
+          <tr><td>1 Lernen</td><td>jede Einheit</td><td>Ziel 2× in Folge</td></tr><tr><td>2 Festigen</td><td>jede 2. Einheit</td><td>Ziel erreicht</td></tr>
+          <tr><td>3 Festigen</td><td>jede 4. Einheit</td><td>Ziel erreicht</td></tr><tr><td>4 Gekonnt</td><td>jede 8. Einheit</td><td>Ziel erreicht</td></tr><tr><td>5 Gekonnt</td><td>jede 16. Einheit</td><td>–</td></tr></table>
+        <p class="muted">Ziel verfehlt → eine Stufe zurück. Neue Übungen (7 m, 8 m, Schießen 7 m …) werden freigeschaltet, sobald die leichtere Stufe 2 erreicht. Alles ist später unter „Einstellungen“ änderbar.</p>
+        <button class="btn primary block" data-act="pnew">Plan anlegen</button></div>`;
+    } else {
+      if (!pl.day) { pl.day = buildDay(pl); saveP(); }
+      const day = pl.day, doneN = Object.keys(day.done).length;
+      const tl = trend(pl, 'legen'), ts = trend(pl, 'schiessen');
+      const open = PLAN_EX.filter(d => pl.cards[d.id].open), firm = open.filter(d => pl.cards[d.id].stage >= 4).length;
+      const today = day.cards.map(id => { const d = exById(id), c = pl.cards[id], r = day.done[id];
+        return `<div class="card exc pday ${r ? 'done' : ''}" ${r ? '' : `data-pstart="${id}"`}><div style="display:flex;gap:12px;align-items:center">
+          <span class="exi ${d.cat}">${r ? (r.pass ? '✓' : '✗') : CATS.find(x => x.k === d.cat).icon}</span>
+          <div style="flex:1;min-width:0"><b>${esc(d.title)}</b>${day.extra.includes(id) ? ' <span class="tag">vorgezogen</span>' : ''}
+            <div class="muted">${r ? `${r.v} % ${esc(METRIC[d.mode])} · Ziel ${c.target} %` : `Ziel ≥ ${c.target} % ${esc(METRIC[d.mode])} · ${esc(d.short)}`}</div></div>
+          ${r ? '' : '<span>›</span>'}</div></div>`; }).join('');
+      const list = CATS.filter(c => PLAN_EX.some(d => d.cat === c.k)).map(c => `<h2 class="tcat">${c.label}</h2>` + PLAN_EX.filter(d => d.cat === c.k).map(d => {
+        const cc = pl.cards[d.id], last = cc.hist[cc.hist.length - 1], nIn = dueIn(cc, day.n);
+        if (!cc.open) return `<div class="card prow locked"><b>${esc(d.title)}</b><div class="muted">🔒 frei ab Stufe 2 in „${esc(exById(d.pre).title)}“</div></div>`;
+        return `<div class="card exc prow" data-pcard="${d.id}"><div style="display:flex;gap:10px;align-items:center">
+          <div style="flex:1;min-width:0"><b>${esc(d.title)}</b> ${pips(cc.stage)}
+            <div class="muted">${last ? `zuletzt ${last.v} % · ` : ''}Ziel ${cc.target} % · ${nIn ? `wieder in ${nIn} Einh.` : 'fällig'}</div></div>${spark(cc.hist, cc.target)}<span>›</span></div></div>`; }).join('')).join('');
+      root.innerHTML = head + `
+        <div class="card"><div class="kpis"><div class="kpi"><b>${pl.count}</b><span>Einheiten</span></div><div class="kpi"><b>${firm}/${open.length}</b><span>gekonnt (Stufe 4+)</span></div><div class="kpi"><b>${open.length}/${PLAN_EX.length}</b><span>freigeschaltet</span></div></div>
+          ${tl || ts ? `<p class="muted" style="margin:10px 0 0">${tl ? `Legen ≤ 30 cm: Start ${tl[0]} % → zuletzt <b>${tl[1]} %</b>` : ''}${tl && ts ? '<br>' : ''}${ts ? `Schießen Treffer: Start ${ts[0]} % → zuletzt <b>${ts[1]} %</b>` : ''}</p>` : ''}</div>
+        <h2 class="tcat">Heute · Einheit ${day.n}</h2>
+        <div class="seg" id="pGround">${Object.entries(GROUND).map(([k, v]) => `<button data-ground="${k}" class="${day.ground === k ? 'on' : ''}">Boden ${v}</button>`).join('')}</div>
+        ${today || '<div class="card muted">Keine Übung freigeschaltet.</div>'}
+        <button class="btn ${doneN === day.cards.length ? 'accent' : ''} block" data-act="pclose" ${doneN ? '' : 'disabled'}>Einheit ${day.n} abschließen${doneN < day.cards.length ? ` (${doneN}/${day.cards.length} erledigt)` : ''}</button>
+        <p class="muted" style="margin:6px 2px 0">Nicht erledigte Übungen bleiben fällig und kommen nächstes Mal zuerst.</p>
+        ${list}
+        <details class="card"><summary><b>⚙️ Einstellungen des Plans</b></summary>
+          <label class="f">Anteil Legen (Rest Schießen)</label><div class="seg">${[50, 60, 75, 90].map(v => `<button data-pset="ratio:${v}" class="${pl.ratio === v ? 'on' : ''}">${v} %</button>`).join('')}</div>
+          <label class="f">Übungen je Einheit</label><div class="seg">${[2, 3, 4, 5].map(v => `<button data-pset="per:${v}" class="${pl.per === v ? 'on' : ''}">${v}</button>`).join('')}</div>
+          <label class="f">Stufe 1 → 2 nach … Einheiten in Folge mit Ziel</label><div class="seg">${[1, 2, 3].map(v => `<button data-pset="need:${v}" class="${pl.need === v ? 'on' : ''}">${v}×</button>`).join('')}</div>
+          <p class="muted">Änderungen wirken ab der nächsten Einheit. ${doneN ? '' : '<button class="btn" data-act="prebuild" style="margin-top:6px">Heutige Auswahl neu zusammenstellen</button>'}</p>
+          <button class="btn block" data-act="pdel" style="margin-top:10px;color:#b44a35">Plan löschen</button></details>`;
+    }
+    const sel = $('planSel'); if (sel) sel.onchange = () => { planP = sel.value; A.LS.set('planP', planP); renderPlan(); };
+  }
+  function renderPlanCard() {
+    const pl = plans[planP], d = exById(planCard); if (!pl || !d) return show('plan');
+    const c = pl.cards[d.id], hs = [...c.hist].reverse();
+    const W = 320, H = 140, n = Math.min(c.hist.length, 20), hh = c.hist.slice(-20), bw = n ? (W - 30) / n : 0, y = v => H - 18 - (H - 28) * v / 100;
+    const chart = n ? `<svg viewBox="0 0 ${W} ${H}" class="pchart" role="img" aria-label="Verlauf ${esc(d.title)}">
+      ${[0, 50, 100].map(v => `<text x="0" y="${y(v) + 4}" font-size="10" fill="var(--ink-2)">${v}</text><line x1="24" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--sand-2)"/>`).join('')}
+      ${hh.map((x, i) => `<rect x="${30 + i * bw + 1}" y="${y(x.v)}" width="${Math.max(2, bw - 2)}" height="${Math.max(1, y(0) - y(x.v))}" rx="2" fill="${x.extra ? 'var(--steel)' : x.pass ? 'var(--ok)' : '#b44a35'}"/>`).join('')}
+      <line x1="24" x2="${W}" y1="${y(c.target)}" y2="${y(c.target)}" stroke="var(--ink)" stroke-dasharray="4 3"/><text x="${W}" y="${y(c.target) - 4}" text-anchor="end" font-size="10" fill="var(--ink)">Ziel ${c.target} %</text>
+      <text x="30" y="${H - 3}" font-size="10" fill="var(--ink-2)">Einheit ${hh[0].n}</text><text x="${W}" y="${H - 3}" text-anchor="end" font-size="10" fill="var(--ink-2)">Einheit ${hh[n - 1].n}</text></svg>` : '<p class="muted">Noch keine Ergebnisse.</p>';
+    const nextN = pl.day ? pl.day.n : pl.count + 1;
+    root.innerHTML = `<button class="btn" data-act="plan">← Mein Plan</button>
+      <div class="card" style="margin-top:10px"><h2>${esc(d.title)} ${pips(c.stage)}</h2>
+        <p class="muted" style="margin:0 0 8px">Stufe ${c.stage} · ${STAGE_TXT[c.stage]} · kommt jede ${IV[c.stage] === 1 ? '' : IV[c.stage] + '. '}Einheit · ${dueIn(c, nextN) ? `wieder in ${dueIn(c, nextN)} Einheit(en)` : 'fällig'}${c.stage === 1 ? ` · Serie ${c.streak}/${pl.need}` : ''}</p>
+        ${chart}
+        <p class="muted" style="margin:6px 0 0">Grün = Ziel erreicht, rot = verfehlt, grau = vorgezogen. Gestrichelt: aktuelles Ziel.</p></div>
+      <div class="card"><h2>Ziel</h2><div style="display:flex;align-items:center;gap:10px"><button class="btn" data-ptarget="-5">−5</button><b style="flex:1;text-align:center;font-size:20px">${c.target} % ${esc(METRIC[d.mode])}</b><button class="btn" data-ptarget="5">+5</button></div>
+        ${c.stage >= 4 ? '<div class="note" style="border-color:var(--ok);background:#e3f1e7">Diese Übung sitzt. Vorschlag: Ziel um 5 % anheben – die Karte startet dann wieder in Stufe 2.</div>' : ''}
+        <button class="btn block" data-act="preset" style="margin-top:8px">Zurück auf Stufe 1 setzen</button></div>
+      <div class="card"><h2>Verlauf</h2>${hs.length ? `<table class="st"><tr><th>Einheit</th><th>Datum</th><th>Boden</th><th class="r">Ergebnis</th></tr>${hs.map(x => `<tr><td>${x.n}${x.extra ? ' <span class="tag">vorgez.</span>' : ''}</td><td>${new Date(x.date).toLocaleDateString('de-DE')}</td><td>${esc(GROUND[x.ground] || '')}</td><td class="r"><b style="color:${x.extra ? 'var(--ink-2)' : x.pass ? 'var(--ok)' : '#b44a35'}">${x.v} %</b> <span class="muted">/ ${x.t} %</span></td></tr>`).join('')}</table>` : '<p class="muted">Noch nicht geübt.</p>'}</div>`;
   }
 
   /* ---------- Auswertung je Spieler ---------- */
@@ -446,6 +667,8 @@
       keys.map(k => { const d = s.byDist[k]; return `<tr><td>${k}</td><td class="r">${d.n}</td><td class="r"><b>${pc(d.good, d.n)}</b></td><td class="r">${pc(d.top, d.n)}</td></tr>`; }).join('');
     if (s && statCat === 'praezision') table = `<tr><th>Aufgabe</th><th class="r">Schüsse</th><th class="r">Ø Punkte</th><th class="r">3 oder 5</th></tr>` +
       keys.map(k => { const d = s.byDist[k]; return `<tr><td>${k}</td><td class="r">${d.n}</td><td class="r"><b>${(d.pts / d.n).toFixed(1).replace('.', ',')}</b></td><td class="r">${pc(d.good, d.n)}</td></tr>`; }).join('');
+    if (s && statCat === 'schweinchen') table = `<tr><th>Zieldistanz</th><th class="r">Würfe</th><th class="r">im Zielbereich</th></tr>` +
+      keys.map(k => { const d = s.byDist[k]; return `<tr><td>${k}</td><td class="r">${d.n}</td><td class="r"><b>${pc(d.good, d.n)}</b></td></tr>`; }).join('');
     const prec = s && statCat === 'praezision' ? s.sessions.filter(x => x.e.id === 'P1' && x.sn === 20) : [];
     const recent = s ? s.sessions.slice(-8).reverse() : [];
     root.innerHTML = `<button class="btn" data-act="home">← Übungen</button>
@@ -476,12 +699,18 @@
   }
   function finish() {
     const sess = { ...S }; trainings.push(sess); saveT();
+    planMsg = sess.plan ? applyPlan(sess) : null;
     lastSummary = sess; S = null; saveS(); show('summary');
   }
   root.addEventListener('click', ev => {
-    const t = ev.target.closest('[data-act],[data-ex],[data-sel],[data-out],[data-quiz],[data-tdel]'); if (!t) return;
-    const d = t.dataset;
-    if (d.ex) { setupEx = exById(d.ex); setupSel = []; show('setup'); return; }
+    const t = ev.target.closest('[data-act],[data-ex],[data-sel],[data-out],[data-quiz],[data-tdel],[data-pstart],[data-pcard],[data-pset],[data-ground],[data-ptarget]'); if (!t) return;
+    const d = t.dataset, pl = planP && plans[planP];
+    if (d.ex) { setupEx = exById(d.ex); setupSel = []; setupPlan = null; show('setup'); return; }
+    if (d.pstart) { setupEx = exById(d.pstart); setupSel = [planP]; setupPlan = planP; show('setup'); return; }
+    if (d.pcard) { planCard = d.pcard; show('pcard'); return; }
+    if (d.ground && pl && pl.day) { pl.day.ground = d.ground; saveP(); renderPlan(); return; }
+    if (d.pset && pl) { const [k, v] = d.pset.split(':'); pl[k] = +v; saveP(); renderPlan(); return; }
+    if (d.ptarget && pl) { const c = pl.cards[planCard], dv = +d.ptarget; c.target = Math.max(5, Math.min(100, c.target + dv)); if (dv > 0 && c.stage >= 4) { c.stage = 2; c.streak = 0; } saveP(); renderPlanCard(); return; }
     if (d.sel) {
       const quiz = setupEx.mode === 'quiz', i = setupSel.indexOf(d.sel);
       if (i >= 0) setupSel.splice(i, 1); else if (quiz) setupSel = [d.sel]; else setupSel.push(d.sel);
@@ -493,17 +722,24 @@
     switch (d.act) {
       case 'home': show('home'); break;
       case 'stats': show('stats'); break;
+      case 'plan': setupPlan = null; show('plan'); break;
+      case 'pnew': plans[planP] = newPlan(); saveP(); renderPlan(); break;
+      case 'prebuild': if (pl) { pl.day = buildDay(pl); saveP(); renderPlan(); } break;
+      case 'pclose': if (pl && pl.day) { const open = pl.day.cards.length - Object.keys(pl.day.done).length;
+        if (!open || confirm(`${open} Übung(en) noch offen. Einheit trotzdem abschließen? Offene Übungen bleiben fällig.`)) { closeDay(pl); renderPlan(); window.scrollTo(0, 0); } } break;
+      case 'pdel': if (pl && confirm(`Plan von ${pname(planP)} mit allen Stufen löschen? Die einzelnen Trainingsergebnisse bleiben in der Auswertung.`)) { delete plans[planP]; saveP(); renderPlan(); } break;
+      case 'preset': if (pl && confirm('Diese Übung zurück auf Stufe 1 setzen?')) { const c = pl.cards[planCard]; c.stage = 1; c.streak = 0; saveP(); renderPlanCard(); } break;
       case 'start': startSession(); break;
       case 'next': S.cur++; saveS(); renderRun(); break;
       case 'finish': finish(); break;
-      case 'again': setupEx = exById(lastSummary.ex); setupSel = [...lastSummary.players]; startSession(); break;
+      case 'again': setupPlan = null; setupEx = exById(lastSummary.ex); setupSel = [...lastSummary.players]; startSession(); break;
       case 'undo': {
         const st = curStep();
         if (st.res.length) st.res.pop(); else if (S.cur > 0) { S.cur--; curStep().res.pop(); }
         saveS(); renderRun(); break;
       }
       case 'abort':
-        if (confirm('Training abbrechen? Bisherige Würfe werden nicht gespeichert.')) { S = null; saveS(); show('home'); }
+        if (confirm('Training abbrechen? Bisherige Würfe werden nicht gespeichert.')) { const back = S.plan ? 'plan' : 'home'; S = null; saveS(); show(back); }
         break;
       case 'measure': {
         const st = curStep(), b = S.blocks[st.b], n = b.n - st.res.length;
@@ -523,6 +759,13 @@
     all: () => trainings,
     merge: list => { const ids = new Set(trainings.map(t => t.id)); const add = list.filter(t => t && t.id && t.ex && !ids.has(t.id)); trainings = trainings.concat(add); saveT(); return add.length; },
     refresh: () => render(),
+    plans: () => plans,
+    // Pläne zusammenführen: fehlende übernehmen, vorhandene nur ersetzen, wenn der importierte weiter ist
+    mergePlans: obj => { let k = 0; if (obj && typeof obj === 'object') for (const [pid, p] of Object.entries(obj)) {
+      if (!p || !p.cards || typeof p.count !== 'number') continue;
+      if (!plans[pid] || p.count > plans[pid].count) { plans[pid] = p; k++; } }
+      if (k) { PLAN_EX.forEach(d => Object.values(plans).forEach(p => { if (!p.cards[d.id]) p.cards[d.id] = { stage: 1, streak: 0, last: null, target: d.target, open: !d.pre, hist: [] }; })); saveP(); }
+      return k; },
   };
   render();
 })();
