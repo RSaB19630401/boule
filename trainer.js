@@ -81,6 +81,9 @@
     { id: 'Q1', cat: 'situation', title: 'Taktik-Quiz', mode: 'quiz', short: '10 zufällige Situationen aus 25 – je 3 Antworten mit Erklärung',
       howto: ['Lage ansehen, eine von drei Antworten wählen, Erklärung lesen.', 'Themen: Legen oder Schießen, Kugelzählen & Spielstand, Schweinchen & Regeln, Rollen im Team.', 'Regelfragen folgen dem FIPJP-Reglement; Taktik-Antworten sind Empfehlungen, keine Regeln.'],
       make: () => shuffle(SIT).slice(0, 10).map((s, i) => ({ n: 1, label: `Frage ${i + 1} von 10`, sid: s.id, order: shuffle([0, 1, 2]) })) },
+    { id: 'Q3', cat: 'situation', title: 'Taktik-Quiz: Meine Wiederholung', mode: 'quiz', short: 'Karteikarten-Prinzip je Frage: Falsches kommt sofort wieder, Sicheres immer seltener',
+      howto: ['Eine Runde hat bis zu 10 Fragen: zuerst die fälligen, dann bis zu 4 neue.', 'Richtig → die Frage steigt eine Stufe und kommt seltener (Stufe 1: jede Runde, 2: jede 2., 3: jede 4., 4: jede 8., 5: jede 16. Runde).', 'Falsch → zurück auf Stufe 1, die Frage kommt in der nächsten Runde wieder.', 'Gut für zu Hause: eine Runde dauert 3–5 Minuten.'],
+      make: () => [] },
     { id: 'Q2', cat: 'situation', title: 'Taktik-Quiz nach Thema', mode: 'quiz', short: 'Alle Situationen eines Themas der Reihe nach',
       howto: ['Wähle beim Start ein Thema.', 'Gut, um ein Thema gezielt mit der Gruppe durchzusprechen.'],
       make: th => SIT.filter(s => !th || s.th === th).map((s, i, arr) => ({ n: 1, label: `Frage ${i + 1} von ${arr.length}`, sid: s.id, order: shuffle([0, 1, 2]) })) },
@@ -368,6 +371,48 @@
     saveP();
     return { v, pass, before, after: c.stage, streak: c.streak, need: pl.need, target: c.target, extra, msgs, metric: METRIC[d.mode] };
   }
+  /* ---------- Taktik-Quiz: Wiederholung je Frage (Leitner) ---------- */
+  let quizLt = A.LS.get('quizlt', {});
+  const saveQ = () => A.LS.set('quizlt', quizLt);
+  let quizMsg = null;
+  const qState = pid => quizLt[pid] || (quizLt[pid] = { round: 0, q: {} });
+  function quizRound(pid) {
+    const st = qState(pid), n = st.round + 1, seen = SIT.filter(x => st.q[x.id]);
+    const over = x => n - st.q[x.id].last - IV[st.q[x.id].stage];
+    const due = seen.filter(x => over(x) >= 0).sort((a, b) => st.q[a.id].stage - st.q[b.id].stage || over(b) - over(a)).slice(0, 10);
+    const fresh = shuffle(SIT.filter(x => !st.q[x.id])).slice(0, Math.min(4, 10 - due.length));
+    let pick = [...due, ...fresh].map(x => ({ id: x.id, extra: false }));
+    if (pick.length < 5) { // kaum etwas fällig: die als Nächstes fälligen vorziehen (zählen nur, wenn falsch)
+      seen.filter(x => over(x) < 0).sort((a, b) => over(b) - over(a)).slice(0, 5 - pick.length).forEach(x => pick.push({ id: x.id, extra: true }));
+    }
+    pick = shuffle(pick);
+    return pick.map((x, i) => ({ n: 1, label: `Frage ${i + 1} von ${pick.length}${x.extra ? ' · vorgezogen' : st.q[x.id] ? ' · Stufe ' + st.q[x.id].stage : ' · neu'}`, sid: x.id, extra: x.extra, order: shuffle([0, 1, 2]) }));
+  }
+  function applyQuiz(sess) {
+    const pid = sess.players[0], st = qState(pid), n = st.round + 1;
+    let up = 0, down = 0, ok = 0, tot = 0;
+    sess.steps.forEach(stp => { const b = sess.blocks[stp.b], r = stp.res[0]; if (!r) return; tot++; if (r.ok) ok++;
+      const q = st.q[b.sid] || (st.q[b.sid] = { stage: 0, last: n, hist: [] });
+      q.hist.push({ n, ok: r.ok }); if (q.hist.length > 12) q.hist.shift();
+      if (r.ok && !b.extra) { q.stage = Math.min(5, q.stage === 0 ? 2 : q.stage + 1); up++; }
+      else if (!r.ok) { if (q.stage > 1) down++; q.stage = 1; }
+      else if (q.stage === 0) q.stage = 1;
+      if (!b.extra || !r.ok) q.last = n; });
+    st.round = n; saveQ();
+    return { ok, tot, up, down, ...quizOverview(pid) };
+  }
+  function quizOverview(pid) {
+    const st = qState(pid), cnt = [0, 0, 0, 0, 0, 0];
+    SIT.forEach(x => cnt[st.q[x.id] ? st.q[x.id].stage : 0]++);
+    const n = st.round + 1, due = SIT.filter(x => st.q[x.id] && n - st.q[x.id].last >= IV[st.q[x.id].stage]).length;
+    return { cnt, round: st.round, due, firm: cnt[4] + cnt[5] };
+  }
+  function quizStagesBar(o) {
+    const cols = ['var(--sand-2)', '#b44a35', 'var(--warn)', '#6f9e3c', 'var(--ok)', '#1f5a37'], lab = ['neu', 'St. 1', 'St. 2', 'St. 3', 'St. 4', 'St. 5'];
+    return `<div class="qbar">${o.cnt.map((c, i) => c ? `<i style="flex:${c};background:${cols[i]}" title="${lab[i]}: ${c}"></i>` : '').join('')}</div>
+      <div class="chips" style="margin-top:6px">${o.cnt.map((c, i) => `<span class="tag"><i class="dot" style="background:${cols[i]}"></i>${lab[i]}: ${c}</span>`).join('')}</div>`;
+  }
+
   function closeDay(pl) {
     const day = pl.day; if (!day) return;
     pl.count = day.n; pl.sessions.push({ n: day.n, date: day.date, ground: day.ground, done: day.done }); pl.day = null; saveP();
@@ -419,16 +464,18 @@
       ${e.id === 'Q2' ? `<div class="card"><h2>Thema</h2><select class="f" id="qTheme">${Object.entries(THEMES).map(([k, v]) => `<option value="${k}" ${k === setupTheme ? 'selected' : ''}>${v} (${SIT.filter(x => x.th === k).length})</option>`).join('')}</select></div>` : ''}
       <div class="card"><h2>${quiz ? 'Wer löst die Aufgaben?' : 'Wer trainiert?'}</h2>
         <p class="muted" style="margin:0 0 6px">${quiz ? 'Ein Spieler oder Gast.' : 'Ein oder mehrere Spieler – die Reihenfolge der Auswahl ist die Wurfreihenfolge.'}</p>
-        <ul class="plist">${[{ id: GAST, name: 'Gast (ohne Statistik)' }, ...pl].map(p => {
+        <ul class="plist">${(e.id === 'Q3' ? pl : [{ id: GAST, name: 'Gast (ohne Statistik)' }, ...pl]).map(p => {
           const i = setupSel.indexOf(p.id);
           return `<li data-sel="${p.id}" class="${i >= 0 ? 'sel' : ''}"><span class="av">${i >= 0 ? i + 1 : (p.id === GAST ? '?' : esc(p.name.slice(0, 2).toUpperCase()))}</span><span class="grow">${esc(p.name)}</span></li>`;
         }).join('')}</ul></div>
+      ${e.id === 'Q3' && setupSel[0] ? (o => `<div class="card"><h2>Stand von ${esc(pname(setupSel[0]))}</h2><p class="muted" style="margin:0 0 6px">${o.round} Runden · ${o.firm} von ${SIT.length} sitzen · nächste Runde: ${o.due} fällig${o.cnt[0] ? `, ${o.cnt[0]} noch neu` : ''}</p>${quizStagesBar(o)}</div>`)(quizOverview(setupSel[0])) : ''}
+      ${e.id === 'Q3' && !pl.length ? '<div class="note">Für die Wiederholung braucht es einen Spieler (Reiter Spieler) – Gast geht hier nicht.</div>' : ''}
       <button class="btn primary block" data-act="start" ${setupSel.length ? '' : 'disabled'}>Training starten</button>`;
     const qt = $('qTheme'); if (qt) qt.onchange = () => { setupTheme = qt.value; };
   }
 
   function startSession() {
-    const e = setupEx, bl = e.make(setupTheme);
+    const e = setupEx, bl = e.id === 'Q3' ? quizRound(setupSel[0]) : e.make(setupTheme);
     const steps = [];
     bl.forEach((b, bi) => setupSel.forEach(p => steps.push({ b: bi, p, res: [] })));
     S = { id: uid(), ex: e.id, date: Date.now(), players: [...setupSel], blocks: bl, steps, cur: 0 };
@@ -528,6 +575,9 @@
           ${e.mode !== 'quiz' ? `<div class="chips" style="margin-top:8px">${outs.map(x => `<span class="ob ${x.cls}" style="padding:4px 10px;min-height:0;font-size:13px">${esc(x.label)}: ${o.counts[x.k] || 0}</span>`).join('')}</div>` : ''}
           ${o.mm && o.mm.length ? `<div class="muted" style="margin-top:6px">Gemessen: Ø ${cm(o.mm.reduce((a, b) => a + b, 0) / o.mm.length)} über ${o.mm.length} Kugeln</div>` : ''}</div>`; }).join('')}
       ${sess.plan && planMsg ? planBox(planMsg) : ''}
+      ${sess.ex === 'Q3' && quizMsg ? `<div class="card"><h2>Wiederholung · Runde ${quizMsg.round}</h2>
+        <p style="margin:0 0 8px">${quizMsg.up} Frage(n) eine Stufe höher${quizMsg.down ? `, ${quizMsg.down} zurück auf Stufe 1` : ''}. <b>${quizMsg.firm} von ${SIT.length}</b> Situationen sitzen (Stufe 4+).</p>
+        ${quizStagesBar(quizMsg)}<p class="muted" style="margin:8px 0 0">Nächste Runde: ${quizMsg.due} Frage(n) fällig.</p></div>` : ''}
       <div class="row">${sess.plan ? '<button class="btn primary" data-act="plan">Zurück zum Plan</button>' : '<button class="btn primary" data-act="again">Nochmal</button><button class="btn" data-act="home">Übungen</button>'}</div>`;
   }
   function planBox(m) {
@@ -700,6 +750,7 @@
   function finish() {
     const sess = { ...S }; trainings.push(sess); saveT();
     planMsg = sess.plan ? applyPlan(sess) : null;
+    quizMsg = sess.ex === 'Q3' ? applyQuiz(sess) : null;
     lastSummary = sess; S = null; saveS(); show('summary');
   }
   root.addEventListener('click', ev => {
@@ -760,6 +811,11 @@
     merge: list => { const ids = new Set(trainings.map(t => t.id)); const add = list.filter(t => t && t.id && t.ex && !ids.has(t.id)); trainings = trainings.concat(add); saveT(); return add.length; },
     refresh: () => render(),
     plans: () => plans,
+    quiz: () => quizLt,
+    mergeQuiz: obj => { let k = 0; if (obj && typeof obj === 'object') for (const [pid, q] of Object.entries(obj)) {
+      if (!q || !q.q || typeof q.round !== 'number') continue;
+      if (!quizLt[pid] || q.round > quizLt[pid].round) { quizLt[pid] = q; k++; } }
+      if (k) saveQ(); return k; },
     // Pläne zusammenführen: fehlende übernehmen, vorhandene nur ersetzen, wenn der importierte weiter ist
     mergePlans: obj => { let k = 0; if (obj && typeof obj === 'object') for (const [pid, p] of Object.entries(obj)) {
       if (!p || !p.cards || typeof p.count !== 'number') continue;
