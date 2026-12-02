@@ -58,6 +58,7 @@ Fünf Reiter: **Messen** (Kamera → die 6 nächsten Kugeln mit Abstand), **Spie
 - Messwert: Legen = Anteil ≤ 30 cm, Schießen = Trefferquote, Schweinchen = Anteil im Zielbereich ± 50 cm. Startziele je Karte, änderbar (±5 %).
 - Fortschritt: Stufen-Punkte, Mini-Verlauf je Karte, Detailansicht mit Diagramm und Verlauf inkl. Boden (fest/normal/lose), Trend Start → zuletzt.
 - Pläne sind im Export enthalten; Import übernimmt fehlende oder weiter fortgeschrittene Pläne.
+- **Taktik-Quiz: Meine Wiederholung (v10):** Karteikarten-Prinzip je Frage und Spieler. Runde = bis zu 10 Fragen (fällige zuerst, dann bis zu 4 neue). Richtig → Stufe hoch (neue Frage direkt Stufe 2), falsch → Stufe 1. Abstände in Quiz-Runden (1/2/4/8/16). Fortschritt als Stufenbalken; Stand im Export enthalten.
 
 ## Ideen für später
 Turniermodus (Supermêlée), Trainer (Legen/Schießen mit Messung), Messung direkt in den Spielstand übernehmen.

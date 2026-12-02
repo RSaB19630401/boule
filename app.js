@@ -612,7 +612,7 @@
 
   // Export / Import
   $('btnExport').addEventListener('click', () => {
-    const data = { app: 'boule', version: 2, exported: new Date().toISOString(), players, games, trainings: window.BouleTrainer ? BouleTrainer.all() : [], plans: window.BouleTrainer ? BouleTrainer.plans() : {} };
+    const data = { app: 'boule', version: 2, exported: new Date().toISOString(), players, games, trainings: window.BouleTrainer ? BouleTrainer.all() : [], plans: window.BouleTrainer ? BouleTrainer.plans() : {}, quiz: window.BouleTrainer ? BouleTrainer.quiz() : {} };
     const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
     a.download = `boule-daten-${new Date().toISOString().slice(0, 10)}.json`;
@@ -629,8 +629,8 @@
       const ng = d.games.filter(g => g && g.id && g.teams && g.score && !gIds.has(g.id));
       players = players.concat(np); games = games.concat(ng); savePlayers(); saveGames();
       const nt = Array.isArray(d.trainings) && window.BouleTrainer ? BouleTrainer.merge(d.trainings) : 0;
-      const npl = d.plans && window.BouleTrainer ? BouleTrainer.mergePlans(d.plans) : 0;
-      alert(`Import fertig: ${np.length} neue Spieler, ${ng.length} neue Spiele, ${nt} neue Trainingseinheiten, ${npl} Trainingspläne übernommen (bereits vorhandene wurden übersprungen).`);
+      const npl = (d.plans && window.BouleTrainer ? BouleTrainer.mergePlans(d.plans) : 0) + (d.quiz && window.BouleTrainer ? BouleTrainer.mergeQuiz(d.quiz) : 0);
+      alert(`Import fertig: ${np.length} neue Spieler, ${ng.length} neue Spiele, ${nt} neue Trainingseinheiten, ${npl} Trainingspläne/Quiz-Stände übernommen (bereits vorhandene wurden übersprungen).`);
       if (window.BouleTrainer) BouleTrainer.refresh();
       renderPlayers(); renderPast();
     } catch (err) { alert('Import fehlgeschlagen: ' + err.message); }
