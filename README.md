@@ -60,7 +60,7 @@ Fünf Reiter: **Messen** (Kamera → die 6 nächsten Kugeln mit Abstand), **Spie
 - Pläne sind im Export enthalten; Import übernimmt fehlende oder weiter fortgeschrittene Pläne.
 - **Taktik-Quiz: Meine Wiederholung (v10):** Karteikarten-Prinzip je Frage und Spieler. Runde = bis zu 10 Fragen (fällige zuerst, dann bis zu 4 neue). Richtig → Stufe hoch (neue Frage direkt Stufe 2), falsch → Stufe 1. Abstände in Quiz-Runden (1/2/4/8/16). Fortschritt als Stufenbalken; Stand im Export enthalten.
 
-## Neue Übungen & Verlauf (v9)
+## Neue Übungen & Verlauf (v11)
 - **Sau werfen 6–7 / 7–8 m** (Bereich „Schweinchen werfen“, ganz oben): 3 Würfe in die Zone 6–7 m, 3 in 7–8 m. Je Wurf Foto von oben: Schweinchen und zwei Punkte der Linie antippen, Linie (6/7/8 m) und Seite wählen → Weite, Zone, Abweichung von der Zonenmitte. Maßstab über den Schweinchen-Durchmesser (⚙️). Ersatz: Weite in m eintippen.
 - **Legen 6–9 m mit Messung** (erste Legen-Übung): je Distanz 3 × 3 Kugeln, nach jeder Runde Kamera-Messung (Ergänzen per „+ Kugel“ oder cm eintippen) → Ø-Abstand je Distanz.
 - **Verlauf** in „Auswertung je Spieler“: Diagramm je Übung über alle Einheiten (Legen mit Messung: Ø-Abstand je Distanz; Sau werfen: Ø-Abweichung + Treffer in der Zone; sonst Punkte in %; Quiz: % richtig).
