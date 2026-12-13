@@ -89,15 +89,20 @@
       make: th => SIT.filter(s => !th || s.th === th).map((s, i, arr) => ({ n: 1, label: `Frage ${i + 1} von ${arr.length}`, sid: s.id, order: shuffle([0, 1, 2]) })) },
   ];
   const CATS = [
+    { k: 'schweinchen', label: 'Schweinchen werfen', icon: '•' },
     { k: 'legen', label: 'Legen', icon: '◎' }, { k: 'schiessen', label: 'Schießen', icon: '✕' },
     { k: 'praezision', label: 'Präzisionsschießen', icon: '◉' }, { k: 'situation', label: 'Taktik', icon: '?' },
-    { k: 'schweinchen', label: 'Schweinchen werfen', icon: '•' },
   ];
   const JACKT = [ // Schweinchen werfen: liegt es im Bereich ± 50 cm um die angesagte Distanz?
     { k: 'treffer', label: 'Im Zielbereich', pts: 1, cls: 'z1', hint: '± 50 cm um die angesagte Distanz' },
     { k: 'fehl', label: 'Daneben', pts: 0, cls: 'z4', hint: 'zu kurz, zu lang oder ungültig' },
   ];
-  const OUT = { zones: ZONES, shot: SHOT, shotjack: SHOT_JACK, hit: HIT, prec: PREC, jack: JACKT };
+  const JACKLINE = [ // Sau werfen in eine Zone zwischen zwei Linien; Lage per Foto zur Linie gemessen
+    { k: 'in', label: 'In der Zone', pts: 1, cls: 'z1' },
+    { k: 'kurz', label: 'Zu kurz', pts: 0, cls: 'z3' },
+    { k: 'lang', label: 'Zu lang', pts: 0, cls: 'z4' },
+  ];
+  const OUT = { zones: ZONES, cm: ZONES, shot: SHOT, shotjack: SHOT_JACK, hit: HIT, prec: PREC, jack: JACKT, jackline: JACKLINE };
 
   /* ---------- Trainingsplan: Übungskarten (Karteikarten-Prinzip) ----------
    * Jede Karte misst einen Wert in %: Legen = Anteil ≤ 30 cm, Schießen = Trefferquote, Schweinchen = im Zielbereich.
@@ -135,6 +140,24 @@
       tips: p.tips || (mode === 'shot' ? SHOT_TIPS : LEG_TIPS), ...p };
   });
   EX.push(...PLAN_EX);
+  EX.unshift(
+    { id: 'J1', cat: 'schweinchen', title: 'Sau werfen 6–7 / 7–8 m', mode: 'jackline', short: '6 Schweinchen: 3 in die Zone 6–7 m, dann 3 in 7–8 m – Lage per Foto zur Linie gemessen',
+      howto: ['Drei Linien ziehen: 6, 7 und 8 m vom Innenrand des Kreises.', 'Würfe 1–3: Ziel ist die Zone zwischen 6 und 7 m, Würfe 4–6: zwischen 7 und 8 m.',
+        'Nach jedem Wurf Foto von oben: Handy waagerecht über Schweinchen und nächste Linie halten, beide müssen im Bild sein.',
+        'Im Foto das Schweinchen und zwei Punkte auf der Linie antippen, Linie (6/7/8 m) und Seite wählen – die App rechnet die Weite aus.',
+        'Ohne Foto geht es auch: Weite mit dem Maßband messen und eintippen.'],
+      tips: ['Wie beim Legen wird beim Abwurf die Stelle anvisiert, auf der das Schweinchen aufsetzen soll – nicht das Ziel selbst.',
+        'Das Schweinchen mit Handballen und den drei mittleren Fingern fassen, Handrücken oben; flach und mit wenig Kraft werfen.',
+        'Für die nahe Zone (6–7 m) den Aufsetzpunkt bei etwa 4–5 m wählen, für die weite (7–8 m) etwas weiter – den Bewegungsablauf gleich lassen.',
+        'Gültig ist ein Schweinchen 6–10 m vom Kreisrand; im Spiel bestimmst du mit dem Wurf die Distanz, die dir am besten liegt.'],
+      make: () => [{ zone: [6, 7], n: 3, label: 'Zone 6–7 m' }, { zone: [7, 8], n: 3, label: 'Zone 7–8 m' }] },
+    { id: 'L0', cat: 'legen', title: 'Legen 6–9 m mit Messung', mode: 'cm', short: 'Je Distanz 3 × 3 Kugeln, nach jeder Runde Foto – Durchschnitt je Distanz (36 Kugeln, 12 Fotos)',
+      howto: ['Schweinchen nacheinander auf 6, 7, 8 und 9 m legen.', 'Je Distanz 3 Runden à 3 Kugeln. Nach jeder Runde ein Foto – die App misst die 3 Abstände.',
+        'Erkennt die Kamera nicht alle Kugeln: im Foto mit „+ Kugel“ ergänzen oder den Abstand in cm eintippen.',
+        'Am Ende steht je Distanz der Durchschnitt der 9 Kugeln – im Verlauf siehst du, wie er sich entwickelt.'],
+      tips: EX[0].tips,
+      make: () => [6, 7, 8, 9].flatMap(d => [1, 2, 3].map(r => ({ dist: d, n: 3, label: `${d} m · Runde ${r}/3` }))) },
+  );
   const METRIC = { zones: '≤ 30 cm', shot: 'Treffer', hit: 'Treffer', jack: 'im Zielbereich' };
   const metricOf = (mode, res) => {
     if (!res.length) return 0;
@@ -314,6 +337,10 @@
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const pname = id => id === GAST ? 'Gast' : A.pName(id);
   const cm = mm => (mm / 10).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' cm';
+  const meters = c => (c / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' m';
+  const num = v => parseFloat(String(v || '').replace(',', '.').trim());
+  // Weite (cm ab Kreis) → Ergebnis für eine Zielzone [von, bis] in m
+  const jlResult = (pos, zone) => ({ k: pos < zone[0] * 100 ? 'kurz' : pos > zone[1] * 100 ? 'lang' : 'in', pos: Math.round(pos * 10) / 10, dev: Math.round((pos - (zone[0] + zone[1]) * 50) * 10) / 10 });
 
   /* ---------- Trainingsplan: Speicher und Stufenlogik ----------
    * Stufe 1 = jede Einheit, 2 = jede 2., 3 = jede 4., 4 = jede 8., 5 = jede 16. Einheit (gezählt werden Plan-Einheiten, keine Tage).
@@ -421,7 +448,7 @@
   /* ---------- Ansichten ---------- */
   const root = $('trainRoot');
   let setupTheme = 'ls';
-  let view = S ? 'run' : 'home', setupEx = null, setupSel = [], setupPlan = null, statP = null, statCat = 'legen';
+  let view = S ? 'run' : 'home', setupEx = null, setupSel = [], setupPlan = null, statP = null, statCat = 'schweinchen';
   function show(v) { view = v; render(); window.scrollTo(0, 0); }
 
   function render() {
@@ -432,6 +459,7 @@
     if (view === 'stats') return renderStats();
     if (view === 'plan') return renderPlan();
     if (view === 'pcard') return renderPlanCard();
+    if (view === 'jl') return renderJL();
   }
 
   function renderHome() {
@@ -492,19 +520,25 @@
     else {
       const slots = Array.from({ length: b.n }, (_, i) => {
         const r = st.res[i]; const o = r && outs.find(x => x.k === r.k);
-        return `<span class="slot ${o ? o.cls : ''}">${o ? (r.mm != null ? cm(r.mm) : esc(o.label)) : i + 1}</span>`;
+        return `<span class="slot ${o ? o.cls : ''}">${o ? (r.pos != null ? meters(r.pos) : r.mm != null ? cm(r.mm) : esc(o.label)) : i + 1}</span>`;
       }).join('');
       const task = b.task != null ? `<div class="note" style="border-color:var(--blue);background:#eef4fa"><b>${esc(PREC_TASKS[b.task].t)}</b><br>${esc(PREC_TASKS[b.task].setup)}<br><span style="display:block;margin-top:6px">💡 ${esc(PREC_TASKS[b.task].tip)}</span></div>` : '';
+      const full = st.res.length >= b.n;
       const tipBox = e.tips ? `<details class="card tipbox"><summary>💡 Technik-Tipps</summary><ul class="tips">${e.tips.map(h => `<li>${esc(h)}</li>`).join('')}</ul></details>` : '';
       body = `${task}${tipBox}
         <div class="card"><div class="slots">${slots}</div>
-          <div class="obtns">${outs.map(o => `<button class="ob ${o.cls}" data-out="${o.k}" ${st.res.length >= b.n ? 'disabled' : ''}>${esc(o.label)}${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</button>`).join('')}</div>
-          ${e.mode === 'zones' ? `<button class="btn block" data-act="measure" style="margin-top:10px" ${st.res.length >= b.n ? 'disabled' : ''}>📷 ${b.n - st.res.length} Kugel(n) per Kamera messen</button>` : ''}
+          ${e.mode === 'cm' ? `<button class="btn primary block" data-act="measure" ${full ? 'disabled' : ''}>📷 ${b.n - st.res.length} Kugel(n) per Kamera messen</button>
+            <button class="btn block" data-act="cmin" style="margin-top:8px" ${full ? 'disabled' : ''}>✏️ Abstand in cm eintippen</button>`
+          : e.mode === 'jackline' ? `<p class="muted" style="margin:0 0 8px">Ziel: ${b.zone[0]}–${b.zone[1]} m · Wurf ${Math.min(st.res.length + 1, b.n)} von ${b.n}</p>
+            <button class="btn primary block" data-act="jlphoto" ${full ? 'disabled' : ''}>📷 Lage per Foto messen</button>
+            <button class="btn block" data-act="jlin" style="margin-top:8px" ${full ? 'disabled' : ''}>✏️ Weite in Metern eintippen</button>`
+          : `<div class="obtns">${outs.map(o => `<button class="ob ${o.cls}" data-out="${o.k}" ${full ? 'disabled' : ''}>${esc(o.label)}${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</button>`).join('')}</div>
+          ${e.mode === 'zones' ? `<button class="btn block" data-act="measure" style="margin-top:10px" ${full ? 'disabled' : ''}>📷 ${b.n - st.res.length} Kugel(n) per Kamera messen</button>` : ''}`}
         </div>`;
     }
     root.innerHTML = `
       <div class="runhead"><div><div class="muted">${esc(e.title)} · Schritt ${prog}</div>
-        <div class="who">${esc(pname(st.p))}</div><div class="dist">${esc(b.label)}${e.mode !== 'quiz' ? ` · ${b.n} ${e.mode === 'zones' ? 'Kugel(n) legen' : 'Schuss'}` : ''}</div></div></div>
+        <div class="who">${esc(pname(st.p))}</div><div class="dist">${esc(b.label)}${e.mode !== 'quiz' ? ` · ${b.n} ${e.mode === 'zones' || e.mode === 'cm' ? 'Kugel(n) legen' : e.mode === 'jackline' ? 'Würfe' : 'Schuss'}` : ''}</div></div></div>
       <div class="pbar"><i style="width:${(S.cur / S.steps.length) * 100}%"></i></div>
       ${body}
       <div class="row" style="margin-top:6px">
@@ -564,6 +598,25 @@
     }
     return per;
   }
+  // Kennzahlen einer Einheit für einen Spieler: Ø-Abstand je Distanz (cm-Modus) bzw. Weiten je Zone (Sau werfen)
+  function sessionDetail(sess, pid) {
+    const out = {};
+    for (const st of sess.steps.filter(x => x.p === pid)) {
+      const b = sess.blocks[st.b], key = b.zone ? b.label : b.dist + ' m';
+      const o = out[key] || (out[key] = { mm: [], pos: [], dev: [], inz: 0, n: 0 });
+      for (const r of st.res) { o.n++; if (r.mm != null) o.mm.push(r.mm); if (r.pos != null) { o.pos.push(r.pos); o.dev.push(Math.abs(r.dev)); } if (r.k === 'in') o.inz++; }
+    }
+    return out;
+  }
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const fmt1 = v => v.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+  function detailRows(sess, pid) {
+    const e = exById(sess.ex), d = sessionDetail(sess, pid);
+    if (e.mode === 'cm') return `<table class="st" style="margin-top:8px"><tr><th>Distanz</th><th class="r">Kugeln</th><th class="r">Ø Abstand</th></tr>${Object.entries(d).map(([k, o]) =>
+      `<tr><td>${k}</td><td class="r">${o.mm.length}/${o.n}</td><td class="r"><b>${o.mm.length ? cm(avg(o.mm)) : '–'}</b></td></tr>`).join('')}</table>`;
+    return `<table class="st" style="margin-top:8px"><tr><th>Zone</th><th class="r">in der Zone</th><th class="r">Ø Weite</th><th class="r">Ø Abw. Mitte</th></tr>${Object.entries(d).map(([k, o]) =>
+      `<tr><td>${k}</td><td class="r"><b>${o.inz}/${o.n}</b></td><td class="r">${o.pos.length ? meters(avg(o.pos)) : '–'}</td><td class="r">${o.dev.length ? fmt1(avg(o.dev)) + ' cm' : '–'}</td></tr>`).join('')}</table>`;
+  }
   let lastSummary = null;
   function renderSummary() {
     const sess = lastSummary; if (!sess) return show('home');
@@ -573,7 +626,7 @@
         const main = e.mode === 'quiz' ? `${o.ok} von ${o.n} richtig` : e.mode === 'prec' ? `${o.pts} von ${o.max} Punkten` : `${o.pts} von ${o.max} Punkten (${o.max ? Math.round(100 * o.pts / o.max) : 0} %)`;
         return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:18px">${esc(pname(p))}</b><b>${main}</b></div>
           ${e.mode !== 'quiz' ? `<div class="chips" style="margin-top:8px">${outs.map(x => `<span class="ob ${x.cls}" style="padding:4px 10px;min-height:0;font-size:13px">${esc(x.label)}: ${o.counts[x.k] || 0}</span>`).join('')}</div>` : ''}
-          ${o.mm && o.mm.length ? `<div class="muted" style="margin-top:6px">Gemessen: Ø ${cm(o.mm.reduce((a, b) => a + b, 0) / o.mm.length)} über ${o.mm.length} Kugeln</div>` : ''}</div>`; }).join('')}
+          ${e.mode === 'cm' || e.mode === 'jackline' ? detailRows(sess, p) : o.mm && o.mm.length ? `<div class="muted" style="margin-top:6px">Gemessen: Ø ${cm(o.mm.reduce((a, b) => a + b, 0) / o.mm.length)} über ${o.mm.length} Kugeln</div>` : ''}</div>`; }).join('')}
       ${sess.plan && planMsg ? planBox(planMsg) : ''}
       ${sess.ex === 'Q3' && quizMsg ? `<div class="card"><h2>Wiederholung · Runde ${quizMsg.round}</h2>
         <p style="margin:0 0 8px">${quizMsg.up} Frage(n) eine Stufe höher${quizMsg.down ? `, ${quizMsg.down} zurück auf Stufe 1` : ''}. <b>${quizMsg.firm} von ${SIT.length}</b> Situationen sitzen (Stufe 4+).</p>
@@ -678,6 +731,115 @@
       <div class="card"><h2>Verlauf</h2>${hs.length ? `<table class="st"><tr><th>Einheit</th><th>Datum</th><th>Boden</th><th class="r">Ergebnis</th></tr>${hs.map(x => `<tr><td>${x.n}${x.extra ? ' <span class="tag">vorgez.</span>' : ''}</td><td>${new Date(x.date).toLocaleDateString('de-DE')}</td><td>${esc(GROUND[x.ground] || '')}</td><td class="r"><b style="color:${x.extra ? 'var(--ink-2)' : x.pass ? 'var(--ok)' : '#b44a35'}">${x.v} %</b> <span class="muted">/ ${x.t} %</span></td></tr>`).join('')}</table>` : '<p class="muted">Noch nicht geübt.</p>'}</div>`;
   }
 
+
+  /* ---------- Sau werfen: Lage zur Linie aus einem Foto ----------
+   * Foto von oben mit Schweinchen und einer der Linien (6/7/8 m). Schweinchen antippen → Farbfläche um den
+   * Tipp-Punkt wird gesucht (Mitte + Größe). Maßstab über den Schweinchen-Durchmesser (⚙️, Standard 30 mm).
+   * Zwei Punkte auf der Linie antippen → senkrechter Abstand der Schweinchenmitte zur Linie.
+   */
+  let JL = null;
+  function jlOpen() {
+    let f = $('jlFile');
+    if (!f) { f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; f.capture = 'environment'; f.id = 'jlFile'; f.className = 'hide'; document.body.appendChild(f);
+      f.addEventListener('change', () => { const file = f.files[0]; f.value = ''; if (file) jlLoad(file); }); }
+    f.click();
+  }
+  function jlLoad(file) {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src);
+      const st = curStep(), b = S.blocks[st.b];
+      JL = { c, data: ctx.getImageData(0, 0, c.width, c.height).data, jack: null, pts: [], line: null, side: null, zone: b.zone, msg: '' };
+      show('jl');
+    };
+    img.onerror = () => alert('Foto konnte nicht gelesen werden.');
+    img.src = URL.createObjectURL(file);
+  }
+  // Farbfläche um den Tipp-Punkt (Schweinchen ist farbig bzw. hebt sich vom Boden ab)
+  function jlFindJack(x0, y0) {
+    const { c, data } = JL, W = c.width, H = c.height, R = Math.min(W, H) * 0.12;
+    x0 = Math.round(x0); y0 = Math.round(y0);
+    let sr = 0, sg = 0, sb = 0, n = 0;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const x = x0 + dx, y = y0 + dy; if (x < 0 || y < 0 || x >= W || y >= H) continue;
+      const p = (y * W + x) * 4; sr += data[p]; sg += data[p + 1]; sb += data[p + 2]; n++; }
+    sr /= n; sg /= n; sb /= n;
+    const seen = new Uint8Array(W * H), q = [y0 * W + x0]; seen[q[0]] = 1;
+    let area = 0, cx = 0, cy = 0, minx = x0, maxx = x0, miny = y0, maxy = y0;
+    while (q.length && area < 200000) {
+      const i = q.pop(), x = i % W, y = (i / W) | 0; area++; cx += x; cy += y;
+      if (x < minx) minx = x; if (x > maxx) maxx = x; if (y < miny) miny = y; if (y > maxy) maxy = y;
+      for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const j = ny * W + nx; if (seen[j]) continue; seen[j] = 1;
+        if (Math.hypot(nx - x0, ny - y0) > R) continue;
+        const p = j * 4, d = Math.hypot(data[p] - sr, data[p + 1] - sg, data[p + 2] - sb);
+        if (d < 60) q.push(j);
+      }
+    }
+    const bw = maxx - minx + 1, bh = maxy - miny + 1, asp = bw / bh;
+    if (area < 30 || asp < 0.6 || asp > 1.6 || area > Math.PI * R * R * 0.8) return null;
+    return { x: cx / area, y: cy / area, r: (bw + bh) / 4 };
+  }
+  function jlCalc() {
+    const { jack, pts, line, side } = JL;
+    if (!jack || pts.length < 2 || line == null || !side) return null;
+    const [a, b] = pts, L = Math.hypot(b.x - a.x, b.y - a.y); if (L < 5) return null;
+    const dpx = Math.abs((b.x - a.x) * (a.y - jack.y) - (a.x - jack.x) * (b.y - a.y)) / L;
+    const mmPerPx = (A.settings().jack / 2) / jack.r, dcm = dpx * mmPerPx / 10;
+    return { dcm, ...jlResult(line * 100 + (side === 'hinter' ? dcm : -dcm), JL.zone) };
+  }
+  function renderJL() {
+    if (!JL || !S) return show(S ? 'run' : 'home');
+    const st = curStep(), res = jlCalc();
+    const step = !JL.jack ? 1 : JL.pts.length < 2 ? 2 : 3;
+    const hint = step === 1 ? 'Tippe auf das <b>Schweinchen</b>.' : step === 2 ? `Tippe <b>${2 - JL.pts.length} Punkt(e) auf der Linie</b> – möglichst weit auseinander.` : 'Linie und Seite wählen.';
+    root.innerHTML = `<div class="runhead"><div><div class="muted">Sau werfen · ${esc(pname(st.p))} · Ziel ${JL.zone[0]}–${JL.zone[1]} m</div><div class="dist">Lage aus dem Foto</div></div></div>
+      <p style="margin:8px 2px;min-height:4.4em">${hint}${JL.msg ? ` <span style="color:#b44a35">${esc(JL.msg)}</span>` : ''}</p>
+      <div class="canvaswrap"><canvas id="jlCv"></canvas></div>
+      <div class="card" style="margin-top:10px">
+        <label class="f">Welche Linie ist im Bild?</label>
+        <div class="seg">${[6, 7, 8].map(m => `<button data-jlline="${m}" class="${JL.line === m ? 'on' : ''}">${m} m</button>`).join('')}</div>
+        <label class="f">Wo liegt das Schweinchen?</label>
+        <div class="seg"><button data-jlside="vor" class="${JL.side === 'vor' ? 'on' : ''}">vor der Linie (Kreisseite)</button><button data-jlside="hinter" class="${JL.side === 'hinter' ? 'on' : ''}">dahinter</button></div>
+        ${res ? `<div class="note" style="border-color:${res.k === 'in' ? 'var(--ok)' : '#b44a35'};background:${res.k === 'in' ? '#e3f1e7' : '#fde8e4'}">
+          <b>Weite ${meters(res.pos)}</b> · ${res.k === 'in' ? 'in der Zone' : res.k === 'kurz' ? 'zu kurz' : 'zu lang'}<br>
+          ${res.dcm.toLocaleString('de-DE', { maximumFractionDigits: 1 })} cm ${JL.side === 'vor' ? 'vor' : 'hinter'} der ${JL.line}-m-Linie · Abweichung von der Zonenmitte ${res.dev > 0 ? '+' : ''}${res.dev.toLocaleString('de-DE', { maximumFractionDigits: 1 })} cm</div>` : ''}
+        <p class="muted" style="font-size:13px;margin:6px 0 0">Genauigkeit etwa ±1–2 cm. Maßstab über den Schweinchen-Durchmesser (${A.settings().jack} mm, ⚙️).</p>
+      </div>
+      <div class="row"><button class="btn" data-act="jlreset">Neu antippen</button><button class="btn" data-act="jlcancel">Abbrechen</button>
+        <button class="btn accent" data-act="jlok" ${res ? '' : 'disabled'}>Übernehmen</button></div>`;
+    jlDraw();
+  }
+  function jlDraw() {
+    const cv = $('jlCv'); if (!cv) return;
+    const c = JL.c, W = cv.parentElement.clientWidth, dpr = Math.min(2, window.devicePixelRatio || 1), sc = W / c.width;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(c.height * sc * dpr);
+    const ctx = cv.getContext('2d'); ctx.setTransform(dpr * sc, 0, 0, dpr * sc, 0, 0); ctx.drawImage(c, 0, 0);
+    const lw = 3 / sc;
+    if (JL.pts.length) {
+      ctx.fillStyle = '#2c5d8a'; JL.pts.forEach(p => { ctx.beginPath(); ctx.arc(p.x, p.y, 6 / sc, 0, 7); ctx.fill(); });
+      if (JL.pts.length === 2) { // Linie über das ganze Bild verlängern
+        const [a, b] = JL.pts, dx = b.x - a.x, dy = b.y - a.y, k = 4000;
+        ctx.strokeStyle = '#2c5d8a'; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(a.x - dx * k, a.y - dy * k); ctx.lineTo(a.x + dx * k, a.y + dy * k); ctx.stroke();
+        if (JL.jack) { // Lot vom Schweinchen auf die Linie
+          const t = ((JL.jack.x - a.x) * dx + (JL.jack.y - a.y) * dy) / (dx * dx + dy * dy);
+          ctx.setLineDash([6 / sc, 4 / sc]); ctx.strokeStyle = '#e0552b'; ctx.beginPath(); ctx.moveTo(JL.jack.x, JL.jack.y); ctx.lineTo(a.x + t * dx, a.y + t * dy); ctx.stroke(); ctx.setLineDash([]);
+        }
+      }
+    }
+    if (JL.jack) { ctx.strokeStyle = '#e0552b'; ctx.lineWidth = lw; ctx.beginPath(); ctx.arc(JL.jack.x, JL.jack.y, JL.jack.r * 1.5, 0, 7); ctx.stroke(); }
+    cv.onclick = ev => {
+      const rect = cv.getBoundingClientRect(), x = (ev.clientX - rect.left) / rect.width * c.width, y = (ev.clientY - rect.top) / rect.height * c.height;
+      JL.msg = '';
+      if (!JL.jack) { const j = jlFindJack(x, y); if (j) JL.jack = j; else JL.msg = 'Schweinchen nicht erkannt – genauer auf die Mitte tippen oder näher heran fotografieren.'; }
+      else if (JL.pts.length < 2) JL.pts.push({ x, y });
+      renderJL();
+    };
+  }
+
   /* ---------- Auswertung je Spieler ---------- */
   function playerTrainings(pid) { return trainings.filter(t => t.players.includes(pid)).sort((a, b) => a.date - b.date); }
   function statsFor(pid, cat) {
@@ -690,10 +852,11 @@
         const b = t.blocks[st.b];
         for (const r of st.res) {
           if (e.mode === 'quiz') { qn++; if (r.ok) qok++; continue; }
-          const key = cat === 'praezision' ? `A${b.task + 1}` : (b.dist + ' m');
-          const d = byDist[key] || (byDist[key] = { n: 0, good: 0, top: 0, mm: [], pts: 0 });
+          const key = cat === 'praezision' ? `A${b.task + 1}` : b.zone ? b.label : (b.dist + ' m');
+          const d = byDist[key] || (byDist[key] = { n: 0, good: 0, top: 0, mm: [], pts: 0, dev: [], pos: [] });
           d.n++;
-          if (e.mode === 'zones') { if (r.k === 'z10' || r.k === 'z30') d.good++; if (r.k === 'z10') d.top++; if (r.mm != null) d.mm.push(r.mm); }
+          if (e.mode === 'jackline') { if (r.k === 'in') d.good++; if (r.pos != null) { d.pos.push(r.pos); d.dev.push(Math.abs(r.dev)); } }
+          else if (e.mode === 'zones' || e.mode === 'cm') { if (r.k === 'z10' || r.k === 'z30') d.good++; if (r.k === 'z10') d.top++; if (r.mm != null) d.mm.push(r.mm); }
           else if (e.mode === 'prec') { const pts = PREC.find(x => x.k === r.k).pts; d.pts += pts; if (pts >= 3) d.good++; }
           else { if (r.k !== 'fehl') d.good++; if (r.k === 'carreau' || r.k === 'sauber') d.top++; }
           { const outs = OUT[e.mode], def = outs.find(x => x.k === r.k); sp += def ? def.pts : 0; sm += Math.max(...outs.map(x => x.pts)); }
@@ -704,12 +867,69 @@
     }
     return { list, byDist, sessions, qn, qok };
   }
+
+  /* ---------- Verlauf je Übung ----------
+   * Je Einheit ein Punkt. Kennzahl je Übung: Legen mit Messung = Ø-Abstand je Distanz (cm, weniger ist besser),
+   * Sau werfen = Ø-Abweichung von der Zonenmitte (cm) und Treffer in der Zone, sonst Punkte in %, Quiz = % richtig.
+   */
+  let statEx = null;
+  const SERIES_COL = ['#2c5d8a', '#2f9e5b', '#e0552b', '#b7791f', '#7a4fa0'];
+  function seriesFor(pid, exId) {
+    const e = exById(exId), list = playerTrainings(pid).filter(t => t.ex === exId);
+    const dates = list.map(t => t.date);
+    if (e.mode === 'cm') {
+      const keys = [...new Set(list.flatMap(t => Object.keys(sessionDetail(t, pid))))].sort((a, b) => parseFloat(a) - parseFloat(b));
+      return { dates, unit: 'cm', lower: true, title: 'Ø Abstand zum Schweinchen je Distanz', series: keys.map(k => ({ name: k,
+        v: list.map(t => { const o = sessionDetail(t, pid)[k]; return o && o.mm.length ? avg(o.mm) / 10 : null; }) })) };
+    }
+    if (e.mode === 'jackline') return { dates, unit: 'cm', lower: true, title: 'Ø Abweichung von der Zonenmitte', note: list.map(t => { const d = Object.values(sessionDetail(t, pid)); return `${d.reduce((a, o) => a + o.inz, 0)}/${d.reduce((a, o) => a + o.n, 0)}`; }),
+      series: [{ name: 'Ø Abweichung', v: list.map(t => { const d = Object.values(sessionDetail(t, pid)).flatMap(o => o.dev); return d.length ? avg(d) : null; }) }] };
+    const vals = list.map(t => { const res = t.steps.filter(x => x.p === pid).flatMap(x => x.res); if (!res.length) return null;
+      if (e.mode === 'quiz') return 100 * res.filter(r => r.ok).length / res.length;
+      const outs = OUT[e.mode], mx = Math.max(...outs.map(o => o.pts));
+      return 100 * res.reduce((a, r) => a + ((outs.find(o => o.k === r.k) || {}).pts || 0), 0) / (mx * res.length); });
+    return { dates, unit: '%', lower: false, title: e.mode === 'quiz' ? 'Anteil richtig' : 'Punkte in % der Höchstpunktzahl', series: [{ name: e.title, v: vals }] };
+  }
+  function lineChart(d) {
+    const n = d.dates.length; if (!n) return '<p class="muted">Noch keine Einheiten.</p>';
+    const all = d.series.flatMap(x => x.v).filter(v => v != null); if (!all.length) return '<p class="muted">Noch keine Messwerte.</p>';
+    const W = 320, H = 170, L = 34, R = 8, T = 10, B = 24;
+    let lo = d.unit === '%' ? 0 : 0, hi = d.unit === '%' ? 100 : Math.max(10, Math.ceil(Math.max(...all) / 10) * 10);
+    const x = i => n === 1 ? (L + W - R) / 2 : L + (W - L - R) * i / (n - 1), y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+    const grid = [0, 0.5, 1].map(f => lo + (hi - lo) * f);
+    const paths = d.series.map((sr, si) => { const col = SERIES_COL[si % SERIES_COL.length];
+      const pts = sr.v.map((v, i) => v == null ? null : [x(i), y(v)]);
+      let path = '', pen = false; pts.forEach(p => { if (!p) { pen = false; return; } path += (pen ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + ' '; pen = true; });
+      return `<path d="${path}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>` + pts.map(p => p ? `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="${col}"/>` : '').join(''); }).join('');
+    const dl = t => new Date(t).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+    return `<svg viewBox="0 0 ${W} ${H}" class="pchart" role="img" aria-label="${esc(d.title)}">
+      ${grid.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--sand-2)"/><text x="${L - 4}" y="${y(v) + 4}" text-anchor="end" font-size="10" fill="var(--ink-2)">${Math.round(v)}</text>`).join('')}
+      ${paths}
+      <text x="${x(0)}" y="${H - 6}" font-size="10" fill="var(--ink-2)" text-anchor="${n === 1 ? 'middle' : 'start'}">${dl(d.dates[0])}</text>
+      ${n > 1 ? `<text x="${x(n - 1)}" y="${H - 6}" font-size="10" fill="var(--ink-2)" text-anchor="end">${dl(d.dates[n - 1])}</text>` : ''}
+    </svg>
+    ${d.series.length > 1 ? `<div class="chips" style="margin-top:4px">${d.series.map((sr, i) => `<span class="tag"><i class="dot" style="background:${SERIES_COL[i % SERIES_COL.length]}"></i>${esc(sr.name)}</span>`).join('')}</div>` : ''}
+    <p class="muted" style="margin:6px 0 0;font-size:13px">${esc(d.title)} in ${d.unit} · ${d.lower ? 'weniger ist besser' : 'mehr ist besser'} · ${n} Einheit(en)</p>`;
+  }
+  function verlaufCard(pid, sessions) {
+    const exs = [...new Set(sessions.map(x => x.e.id))];
+    if (!exs.length) return '';
+    if (!exs.includes(statEx)) statEx = sessions[sessions.length - 1].e.id;
+    const d = seriesFor(pid, statEx), last = d.dates.length - 1;
+    const tbl = last >= 0 ? `<table class="st" style="margin-top:8px"><tr><th>Datum</th>${d.series.map(sr => `<th class="r">${esc(d.series.length > 1 ? sr.name : (d.unit === '%' ? 'Ergebnis' : 'Ø Abw.'))}${d.unit === 'cm' ? '<br><span style="font-weight:400">cm</span>' : ''}</th>`).join('')}${d.note ? '<th class="r">in Zone</th>' : ''}</tr>
+      ${d.dates.map((t, i) => ({ t, i })).slice(-6).reverse().map(({ t, i }) => `<tr><td>${new Date(t).toLocaleDateString('de-DE')}</td>${d.series.map(sr => `<td class="r">${sr.v[i] == null ? '–' : fmt1(sr.v[i]) + (d.unit === '%' ? ' %' : '')}</td>`).join('')}${d.note ? `<td class="r">${d.note[i]}</td>` : ''}</tr>`).join('')}</table>` : '';
+    return `<div class="card"><h2>📈 Verlauf</h2>
+      <select class="f" id="tsEx" style="margin-bottom:8px">${exs.map(id => `<option value="${id}" ${id === statEx ? 'selected' : ''}>${esc(exById(id).title)}</option>`).join('')}</select>
+      ${lineChart(d)}${tbl}</div>`;
+  }
+
   function renderStats() {
     const pl = A.players().sort((a, b) => a.name.localeCompare(b.name, 'de')).filter(p => playerTrainings(p.id).length);
     if (!statP && pl.length) statP = pl[0].id;
-    const s = statP ? statsFor(statP, statCat) : null;
+    let s = statP ? statsFor(statP, statCat) : null;
+    if (s && !s.list.length) { const last = playerTrainings(statP).slice(-1)[0], c = last && exById(last.ex); if (c && c.cat !== statCat) { statCat = c.cat; s = statsFor(statP, statCat); } }
     const pc = (a, b) => b ? Math.round(100 * a / b) + ' %' : '–';
-    const keys = s ? Object.keys(s.byDist).sort((a, b) => parseFloat(a.replace('A', '')) - parseFloat(b.replace('A', ''))) : [];
+    const keys = s ? Object.keys(s.byDist).sort((a, b) => parseFloat(a.replace(/^\D+/, '')) - parseFloat(b.replace(/^\D+/, ''))) : [];
     let table = '';
     if (s && statCat === 'legen') table = `<tr><th>Distanz</th><th class="r">Kugeln</th><th class="r">≤ 10 cm</th><th class="r">≤ 30 cm</th><th class="r">Ø gemessen</th></tr>` +
       keys.map(k => { const d = s.byDist[k]; return `<tr><td>${k}</td><td class="r">${d.n}</td><td class="r">${pc(d.top, d.n)}</td><td class="r"><b>${pc(d.good, d.n)}</b></td><td class="r">${d.mm.length ? cm(d.mm.reduce((a, b) => a + b, 0) / d.mm.length) : '–'}</td></tr>`; }).join('');
@@ -717,8 +937,8 @@
       keys.map(k => { const d = s.byDist[k]; return `<tr><td>${k}</td><td class="r">${d.n}</td><td class="r"><b>${pc(d.good, d.n)}</b></td><td class="r">${pc(d.top, d.n)}</td></tr>`; }).join('');
     if (s && statCat === 'praezision') table = `<tr><th>Aufgabe</th><th class="r">Schüsse</th><th class="r">Ø Punkte</th><th class="r">3 oder 5</th></tr>` +
       keys.map(k => { const d = s.byDist[k]; return `<tr><td>${k}</td><td class="r">${d.n}</td><td class="r"><b>${(d.pts / d.n).toFixed(1).replace('.', ',')}</b></td><td class="r">${pc(d.good, d.n)}</td></tr>`; }).join('');
-    if (s && statCat === 'schweinchen') table = `<tr><th>Zieldistanz</th><th class="r">Würfe</th><th class="r">im Zielbereich</th></tr>` +
-      keys.map(k => { const d = s.byDist[k]; return `<tr><td>${k}</td><td class="r">${d.n}</td><td class="r"><b>${pc(d.good, d.n)}</b></td></tr>`; }).join('');
+    if (s && statCat === 'schweinchen') table = `<tr><th>Ziel</th><th class="r">Würfe</th><th class="r">getroffen</th><th class="r">Ø Weite</th><th class="r">Ø Abw.</th></tr>` +
+      keys.map(k => { const d = s.byDist[k]; return `<tr><td>${k}</td><td class="r">${d.n}</td><td class="r"><b>${pc(d.good, d.n)}</b></td><td class="r">${d.pos.length ? meters(avg(d.pos)) : '–'}</td><td class="r">${d.dev.length ? fmt1(avg(d.dev)) + ' cm' : '–'}</td></tr>`; }).join('');
     const prec = s && statCat === 'praezision' ? s.sessions.filter(x => x.e.id === 'P1' && x.sn === 20) : [];
     const recent = s ? s.sessions.slice(-8).reverse() : [];
     root.innerHTML = `<button class="btn" data-act="home">← Übungen</button>
@@ -729,12 +949,14 @@
         ${statCat === 'situation' ? `<div class="card"><div class="kpis"><div class="kpi"><b>${s.qn}</b><span>Aufgaben</span></div><div class="kpi"><b>${s.qok}</b><span>richtig</span></div><div class="kpi"><b>${pc(s.qok, s.qn)}</b><span>Quote</span></div></div></div>` :
           `<div class="card"><table class="st">${table}</table></div>`}
         ${prec.length ? `<div class="card"><h2>Präzisionsschießen komplett</h2><div class="kpis"><div class="kpi"><b>${prec.length}</b><span>Serien</span></div><div class="kpi"><b>${Math.max(...prec.map(x => x.sp))}</b><span>Bestwert</span></div><div class="kpi"><b>${Math.round(prec.reduce((a, x) => a + x.sp, 0) / prec.length)}</b><span>Ø Punkte</span></div></div></div>` : ''}
+        ${verlaufCard(statP, s.sessions)}
         <div class="card"><h2>Letzte Einheiten</h2><ul class="hist">${recent.map(x => `<li><span>${esc(x.e.title)} <span class="muted">· ${new Date(x.t.date).toLocaleDateString('de-DE')}</span></span>
           <span style="white-space:nowrap;margin-left:10px"><b>${x.e.mode === 'quiz' ? '' : x.sm ? x.sp + '/' + x.sm : ''}</b><button class="x" data-tdel="${x.t.id}" aria-label="Einheit löschen">×</button></span></li>`).join('')}</ul></div>`}`
       : '<div class="card muted" style="margin-top:10px">Noch keine Trainingsdaten. Trainings mit „Gast“ werden nicht ausgewertet.</div>'}`;
     const p = $('tsP'), c = $('tsC');
     if (p) p.onchange = () => { statP = p.value; renderStats(); };
     if (c) c.onchange = () => { statCat = c.value; renderStats(); };
+    const xe = $('tsEx'); if (xe) xe.onchange = () => { statEx = xe.value; renderStats(); };
   }
 
   /* ---------- Eingaben ---------- */
@@ -754,7 +976,7 @@
     lastSummary = sess; S = null; saveS(); show('summary');
   }
   root.addEventListener('click', ev => {
-    const t = ev.target.closest('[data-act],[data-ex],[data-sel],[data-out],[data-quiz],[data-tdel],[data-pstart],[data-pcard],[data-pset],[data-ground],[data-ptarget]'); if (!t) return;
+    const t = ev.target.closest('[data-act],[data-ex],[data-sel],[data-out],[data-quiz],[data-tdel],[data-pstart],[data-pcard],[data-pset],[data-ground],[data-ptarget],[data-jlline],[data-jlside],[data-tsex]'); if (!t) return;
     const d = t.dataset, pl = planP && plans[planP];
     if (d.ex) { setupEx = exById(d.ex); setupSel = []; setupPlan = null; show('setup'); return; }
     if (d.pstart) { setupEx = exById(d.pstart); setupSel = [planP]; setupPlan = planP; show('setup'); return; }
@@ -767,6 +989,8 @@
       if (i >= 0) setupSel.splice(i, 1); else if (quiz) setupSel = [d.sel]; else setupSel.push(d.sel);
       renderSetup(); return;
     }
+    if (d.jlline) { JL.line = +d.jlline; renderJL(); return; }
+    if (d.jlside) { JL.side = d.jlside; renderJL(); return; }
     if (d.out) { const r = { k: d.out }; record(r); return; }
     if (d.quiz) { const st = curStep(), bb = S.blocks[st.b], s = bb.sid ? sitById(bb.sid) : SIT[bb.sit], i = +d.quiz; if (!s) return; record({ i, ok: !!s.a[i][1], sid: s.id, th: s.th }); return; }
     if (d.tdel) { if (confirm('Diese Trainingseinheit löschen?')) { trainings = trainings.filter(x => x.id !== d.tdel); saveT(); renderStats(); } return; }
@@ -792,6 +1016,22 @@
       case 'abort':
         if (confirm('Training abbrechen? Bisherige Würfe werden nicht gespeichert.')) { const back = S.plan ? 'plan' : 'home'; S = null; saveS(); show(back); }
         break;
+      case 'cmin': {
+        const st = curStep(), v = num(prompt(`Abstand Kugel ${st.res.length + 1} zum Schweinchen in cm (Kante zu Kante):`));
+        if (isFinite(v) && v >= 0 && v < 1000) record({ k: zoneOf(v * 10), mm: Math.round(v * 10), manual: true });
+        else if (v !== undefined && !isNaN(v)) alert('Bitte einen Wert zwischen 0 und 1000 cm eingeben.');
+        break;
+      }
+      case 'jlin': {
+        const st = curStep(), b = S.blocks[st.b], v = num(prompt(`Weite des Schweinchens ${st.res.length + 1} in Metern ab Kreis (z. B. 6,45):`));
+        if (isFinite(v) && v > 2 && v < 15) record({ ...jlResult(v * 100, b.zone), manual: true });
+        else if (!isNaN(v)) alert('Bitte die Weite in Metern eingeben, z. B. 6,45.');
+        break;
+      }
+      case 'jlphoto': jlOpen(); break;
+      case 'jlreset': JL.jack = null; JL.pts = []; JL.msg = ''; renderJL(); break;
+      case 'jlcancel': JL = null; show('run'); break;
+      case 'jlok': { const r = jlCalc(); if (!r) break; const { dcm, ...res } = r; JL = null; view = 'run'; record(res); window.scrollTo(0, 0); break; }
       case 'measure': {
         const st = curStep(), b = S.blocks[st.b], n = b.n - st.res.length;
         A.measure(n, `${pname(st.p)} · ${b.label}`, mms => {

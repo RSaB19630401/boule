@@ -637,7 +637,7 @@
   });
   // Schnittstelle für den Trainer (trainer.js)
   window.BouleApp = {
-    LS, esc, showTab, players: () => players, pName,
+    LS, esc, showTab, players: () => players, pName, settings: () => S,
     // Kamera-Messung für das Training: liefert die n nächsten Abstände (mm) an cb
     measure(n, label, cb) { M.pending = { n, label, cb }; $('btnAgain').click(); showTab('messen'); },
   };
