@@ -647,7 +647,8 @@
 
   /* ---------- Regeln: Übersicht ---------- */
   const R = window.BOULE_RULES;
-  $('ruleStand').textContent = 'Eigene Kurzfassung · ' + R.stand + '. Im Zweifel gilt der Originaltext.';
+  $('ruleStand').textContent = 'Eigene Zusammenfassung · ' + R.stand + '. Im Zweifel gilt der Originaltext.' +
+    (R.validFrom && new Date() < new Date(R.validFrom) ? ' Bis 31.12.2026 gilt noch die Fassung von 2020 – die Unterschiede stehen im ersten Kapitel.' : '');
   $('ruleList').innerHTML = R.sections.map(s => `<details class="rule"><summary>${esc(s.title)}<span>${esc(s.arts)}</span></summary><dl>${
     s.items.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl></details>`).join('');
   document.querySelectorAll('#ruleSeg button').forEach(b => b.addEventListener('click', () => {

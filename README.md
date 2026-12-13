@@ -10,7 +10,7 @@ Fünf Reiter: **Messen** (Kamera → die 6 nächsten Kugeln mit Abstand), **Spie
 | `detect.js` | Kugel- und Schweinchenerkennung (OpenCV.js) |
 | `stats.js` | Statistik (Siege, Partner/Gegner, Verlauf, Rangliste) |
 | `trainer.js` | Trainer: Übungskatalog, geführte Einheiten, Auswertung |
-| `rules.js` | Regelübersicht (eigene Kurzfassung FIPJP, Stand Dez. 2020 – für 2026 unverändert) |
+| `rules.js` | Regelkunde: alle 43 Artikel des FIPJP-Reglements ab 1.1.2027 in eigenen Worten + Kapitel „Neu ab 2027“ |
 | `sw.js`, `manifest.webmanifest`, `icon*.{svg,png}` | Offline-Fähigkeit, „Zum Home-Bildschirm“ |
 | `worker/boule-chat-worker.js` | Cloudflare Worker für den Regel-Chat (nicht nach GitHub Pages hochladen nötig) |
 
@@ -33,7 +33,7 @@ Fünf Reiter: **Messen** (Kamera → die 6 nächsten Kugeln mit Abstand), **Spie
 - Bei weichem Licht: ~5 mm mittlerer Fehler, Reihenfolge korrekt, solange alle Kugeln erkannt sind.
 - **Harter Sonnenschatten** verschiebt die Kreismitten um 1–3 cm → selbst Schatten spenden.
 - Unter dem eingestellten „knapp“-Wert (Standard 1,5 cm) zeigt die App „nachmessen“.
-- Im offiziellen Wettkampf ist Handynutzung während des Spiels untersagt (Art. 39); es zählt die Messung durch Spieler/Schiedsrichter.
+- Im offiziellen Wettkampf ist Handynutzung während des Spiels untersagt (ab 2027 Art. 40, inkl. vernetzter Geräte); es zählt die Messung durch Spieler/Schiedsrichter.
 - **Nächster Schritt:** mit echten Fotos vom Platz die Parameter in `detect.js` nachjustieren.
 
 ## Spieler & Statistik (v2)
@@ -46,7 +46,7 @@ Fünf Reiter: **Messen** (Kamera → die 6 nächsten Kugeln mit Abstand), **Spie
 - **Legen:** Distanzleiter (6–10 m), Zufallsdistanz, Kurz–lang. Erfassung per Zone (≤10 / 10–30 / 30–50 / >50 cm) oder per Kamera je Runde.
 - **Schießen:** Trefferserie (6–9 m, Carreau/Treffer/Fehl), Kugel am Schweinchen, Schweinchen schießen.
 - **Präzisionsschießen:** komplett (5 Aufgaben × 6–9 m, max. 100) und kurz (6 m, max. 25); vereinfachte Wertung 5/3/1/0 nach DPV-Richtlinie DM Tireur (Stand 03/2026).
-- **Taktik-Quiz (v8):** 25 Situationen mit maßstäblicher Skizze, je 3 Antworten (gemischt) und Erklärung; Themen Legen oder Schießen, Kugelzählen & Spielstand, Schweinchen & Regeln, Rollen im Team. „Taktik-Quiz“ zieht 10 zufällige, „nach Thema“ geht ein Thema komplett durch. Regelfragen nach FIPJP (Art. 14, 16, 27, 29), Taktik = Empfehlungen.
+- **Taktik-Quiz (v8):** 25 Situationen mit maßstäblicher Skizze, je 3 Antworten (gemischt) und Erklärung; Themen Legen oder Schießen, Kugelzählen & Spielstand, Schweinchen & Regeln, Rollen im Team. „Taktik-Quiz“ zieht 10 zufällige, „nach Thema“ geht ein Thema komplett durch. Regelfragen nach FIPJP 2027 (Art. 8, 14, 16, 28, 30), Taktik = Empfehlungen.
 - Einzeln oder Gruppe (Auswahlreihenfolge = Wurfreihenfolge), „Gast“ ohne Statistik; laufende Einheit übersteht einen Neustart.
 - Auswertung je Spieler und Bereich; Trainings sind im Export enthalten.
 
@@ -65,6 +65,11 @@ Fünf Reiter: **Messen** (Kamera → die 6 nächsten Kugeln mit Abstand), **Spie
 - **Legen 6–9 m mit Messung** (erste Legen-Übung): je Distanz 3 × 3 Kugeln, nach jeder Runde Kamera-Messung (Ergänzen per „+ Kugel“ oder cm eintippen) → Ø-Abstand je Distanz.
 - **Verlauf** in „Auswertung je Spieler“: Diagramm je Übung über alle Einheiten (Legen mit Messung: Ø-Abstand je Distanz; Sau werfen: Ø-Abweichung + Treffer in der Zone; sonst Punkte in %; Quiz: % richtig).
 - sw.js wiederhergestellt (war seit „Meine Wiederholung“ leer → App nicht offline-fähig).
+
+## Regelkunde 2027 (v12)
+- Vollständige Abdeckung aller Artikel (1–43, 2 bis, 20 bis) des FIPJP-Reglements, gültig ab 1.1.2027 (Kongress Khon Kaen, 21.11.2026), in eigenen Worten mit allen Zahlen; erstes Kapitel „Neu ab 2027“.
+- Grundlage: französischer FIPJP-Originaltext + offizielle Zusammenfassung der Änderungen. Offizielle DPV-Übersetzung stand noch aus → Begriffe später daran angleichen.
+- Regel-Chat-Worker auf das Reglement 2027 umgestellt; Quiz-Artikelnummern angepasst (gleicher Abstand Art. 30, aufgehobene Kugel Art. 28), neue Frage zum Schweinchenwurf 2027.
 
 ## Ideen für später
 Turniermodus (Supermêlée), Trainer (Legen/Schießen mit Messung), Messung direkt in den Spielstand übernehmen.

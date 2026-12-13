@@ -78,7 +78,7 @@
       howto: ['Format der Duelle ab dem Viertelfinale: je ein Schuss pro Aufgabe aus 6 m.', 'Max. 25 Punkte.'],
       tips: ["Wie im Duell: nur ein Versuch je Aufgabe, also maximale Konzentration bei jedem Schuss.", "Tipps für die einzelnen Aufgaben erscheinen während der Übung."],
       make: () => PREC_TASKS.map((t, i) => ({ dist: 6, n: 1, label: `A${i + 1} · 6 m`, task: i })) },
-    { id: 'Q1', cat: 'situation', title: 'Taktik-Quiz', mode: 'quiz', short: '10 zufällige Situationen aus 25 – je 3 Antworten mit Erklärung',
+    { id: 'Q1', cat: 'situation', title: 'Taktik-Quiz', mode: 'quiz', short: '10 zufällige Situationen aus 26 – je 3 Antworten mit Erklärung',
       howto: ['Lage ansehen, eine von drei Antworten wählen, Erklärung lesen.', 'Themen: Legen oder Schießen, Kugelzählen & Spielstand, Schweinchen & Regeln, Rollen im Team.', 'Regelfragen folgen dem FIPJP-Reglement; Taktik-Antworten sind Empfehlungen, keine Regeln.'],
       make: () => shuffle(SIT).slice(0, 10).map((s, i) => ({ n: 1, label: `Frage ${i + 1} von 10`, sid: s.id, order: shuffle([0, 1, 2]) })) },
     { id: 'Q3', cat: 'situation', title: 'Taktik-Quiz: Meine Wiederholung', mode: 'quiz', short: 'Karteikarten-Prinzip je Frage: Falsches kommt sofort wieder, Sicheres immer seltener',
@@ -273,17 +273,17 @@
       q: 'Der Gegner liegt mit 8 cm am nächsten. Ihr habt 2 Kugeln, der Gegner 3. Wer spielt?', a: [
         ['Ihr', true, 'Es spielt immer das Team, das den Punkt nicht hält – so lange, bis es den Punkt hat oder keine Kugeln mehr (Art. 16).'],
         ['Der Gegner, weil er mehr Kugeln hat', false, 'Die Zahl der Kugeln entscheidet nicht – nur, wer den Punkt hält.'],
-        ['Abwechselnd', false, 'Abwechselnd gespielt wird nur bei exakt gleichem Abstand (Art. 29).'],
+        ['Abwechselnd', false, 'Abwechselnd gespielt wird nur bei exakt gleichem Abstand (Art. 30).'],
       ] },
     { id: 'sr4', th: 'sr', title: 'Gleich weit entfernt', ours: [[12, 30]], theirs: [[12, 150]], hand: [2, 2],
       q: 'Eure und die gegnerische Kugel liegen exakt gleich weit (12 cm). Ihr habt zuletzt gespielt; beide haben noch Kugeln.', a: [
-        ['Ihr spielt weiter', true, 'Bei gleichem Abstand spielt das Team, das zuletzt gespielt hat, danach abwechselnd (Art. 29).'],
+        ['Ihr spielt weiter', true, 'Bei gleichem Abstand spielt das Team, das zuletzt gespielt hat, danach abwechselnd (Art. 30).'],
         ['Der Gegner spielt', false, 'Nein – bei Gleichstand spielt zuerst das Team, das zuletzt gespielt hat.'],
         ['Die Aufnahme ist ungültig', false, 'Ungültig ist sie nur, wenn es am Ende gleich bleibt und keiner mehr Kugeln hat.'],
       ] },
     { id: 'sr5', th: 'sr', title: 'Gleichstand am Ende', ours: [[10, 20]], theirs: [[10, 160]], hand: [0, 0],
       q: 'Alle Kugeln sind gespielt. Die besten Kugeln beider Teams liegen exakt gleich weit entfernt.', a: [
-        ['Die Aufnahme ist ungültig, keiner punktet', true, 'Bleibt es gleich und hat keiner mehr Kugeln, ist die Aufnahme ungültig (Art. 29).'],
+        ['Die Aufnahme ist ungültig, keiner punktet', true, 'Bleibt es gleich und hat keiner mehr Kugeln, ist die Aufnahme ungültig (Art. 30).'],
         ['Beide bekommen einen Punkt', false, 'Punkte gibt es nur für Kugeln, die besser liegen als die beste gegnerische.'],
         ['Wer zuletzt gespielt hat, bekommt den Punkt', false, 'Die Reihenfolge entscheidet nur, wer bei Gleichstand weiterspielt – nicht, wer punktet.'],
       ] },
@@ -301,9 +301,15 @@
       ] },
     { id: 'sr8', th: 'sr', title: 'Kugel zu früh aufgehoben', ours: [[8, 60]], theirs: [[12, 200]], hand: [0, 0],
       q: 'Euer Mitspieler hebt eure 8-cm-Kugel auf, bevor sich beide Teams über die Punkte geeinigt haben. Was gilt?', a: [
-        ['Die Kugel zählt nicht', true, 'Kugeln, die vor der Einigung über die Punkte aufgehoben werden, sind tot (Art. 27). Erst messen und einigen, dann aufheben.'],
+        ['Die Kugel zählt nicht', true, 'Kugeln, die vor der Einigung über die Punkte aufgehoben werden, sind tot (Art. 28). Erst messen und einigen, dann aufheben.'],
         ['Sie wird zurückgelegt', false, 'Zurücklegen geht nur bei markierten, versehentlich verschobenen Kugeln – nicht beim Aufheben vor dem Zählen.'],
         ['Der Gegner bekommt einen Strafpunkt', false, 'Es gibt keinen Strafpunkt – die Kugel ist einfach tot.'],
+      ] },
+    { id: 'sr9', th: 'sr', title: 'Schweinchenwurf misslungen', ours: [], theirs: [], hand: [3, 3],
+      q: 'Euer Schweinchen landet bei 5,50 m – ungültig. Was passiert nach dem Reglement ab 2027?', a: [
+        ['Der Gegner darf jetzt einmal werfen', true, 'Seit 1.1.2027 (Art. 8): Nach dem misslungenen Versuch wirft der Gegner. Misslingt auch sein Wurf, legt euer Team das Schweinchen regelgerecht hin.'],
+        ['Der Gegner legt das Schweinchen hin', false, 'So war es bis Ende 2026. Seit 2027 wirft der Gegner erst selbst einmal.'],
+        ['Ihr dürft noch einmal werfen', false, 'Jedes Team hat nur einen Versuch (Art. 8).'],
       ] },
     { id: 'ro1', th: 'ro', title: 'Triplette: Wer beginnt?', ours: [], theirs: [], hand: [6, 6],
       q: 'Triplette, neue Aufnahme. Ihr habt das Schweinchen geworfen. Wer spielt eure erste Kugel?', a: [
