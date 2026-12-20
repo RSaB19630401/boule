@@ -1060,6 +1060,8 @@
     all: () => trainings,
     merge: list => { const ids = new Set(trainings.map(t => t.id)); const add = list.filter(t => t && t.id && t.ex && !ids.has(t.id)); trainings = trainings.concat(add); saveT(); return add.length; },
     refresh: () => render(),
+    reload: () => { trainings = A.LS.get('trainings', []); plans = A.LS.get('plans', {}); quizLt = A.LS.get('quizlt', {});
+      if (['home', 'stats', 'plan', 'pcard'].includes(view) && document.getElementById('tab-trainer').classList.contains('active')) render(); },
     plans: () => plans,
     quiz: () => quizLt,
     mergeQuiz: obj => { let k = 0; if (obj && typeof obj === 'object') for (const [pid, q] of Object.entries(obj)) {

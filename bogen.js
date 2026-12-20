@@ -60,6 +60,7 @@
     if (view === 'form' && F) return drawForm();
     if (view === 'verlauf') return drawVerlauf();
     if (view === 'ex') return drawEx();
+    if (view === 'gruppe') return drawGroup();
     return drawList();
   }
 
@@ -72,7 +73,8 @@
         <p class="muted" style="margin:0 0 8px">${vis.length} Übungen à ${[...new Set(vis.map(e => e.n))].join('/')} Würfe – Datum und Spieler wählen, Werte eintragen, speichern.</p>
         ${F ? `<button class="btn primary block" data-b="resume">Offenen Bogen fortsetzen (${esc(F.pid ? pName(F.pid) : 'ohne Spieler')} · ${dfmt(F.date)})</button>` :
           `<button class="btn primary block" data-b="new">+ Neuer Bogen</button>`}
-        <div class="row" style="margin-top:8px"><button class="btn" data-b="verlauf">📈 Verlauf</button><button class="btn" data-b="ex">⚙️ Übungen</button></div></div>
+        <div class="row" style="margin-top:8px"><button class="btn" data-b="gruppe">👥 Übersicht</button><button class="btn" data-b="verlauf">📈 Verlauf</button><button class="btn" data-b="ex">⚙️</button></div>
+        ${window.BouleSync ? (st => `<p class="muted" style="margin:8px 0 0;font-size:12px">${st.code ? (st.err ? '⚠️ Abgleich: ' + esc(st.err) : '☁️ Gemeinsame Daten' + (st.last ? ' · abgeglichen ' + new Date(st.last).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '')) : 'Nur auf diesem Handy – Gruppe verbinden unter ⚙️ oben rechts.'}</p>`)(BouleSync.state()) : ''}</div>
       ${msg ? `<div class="note">${esc(msg)}</div>` : ''}
       <div class="card"><h2>Gespeicherte Bögen</h2>
         ${sheets.length ? `<select class="f" id="bgP" style="margin-bottom:8px"><option value="">Alle Spieler</option>${ps.filter(p => sheets.some(s => s.pid === p.id)).map(p => `<option value="${p.id}" ${p.id === listP ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>` : ''}
@@ -193,6 +195,38 @@
     const s = document.getElementById('bgVP'); if (s) s.onchange = () => { verP = s.value; drawVerlauf(); };
   }
 
+  /* ---------- Gruppenübersicht: alle Spieler je Übung ---------- */
+  let gDays = 30;
+  function drawGroup() {
+    const from = gDays ? (() => { const d = new Date(); d.setDate(d.getDate() - gDays); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); })() : '';
+    const inP = sheets.filter(s => s.date >= from);
+    const pids = [...new Set(inP.map(s => s.pid))];
+    const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+    const part = pids.map(pid => { const l = inP.filter(s => s.pid === pid); return { pid, n: l.length, last: l.map(s => s.date).sort().pop() }; })
+      .sort((a, b) => b.n - a.n || pName(a.pid).localeCompare(pName(b.pid), 'de'));
+    const cards = exs.filter(e => inP.some(s => s.vals[e.id])).map(e => {
+      const t = TYPES[e.type], u = '';
+      const rows = pids.map(pid => {
+        const v = inP.filter(s => s.pid === pid && s.vals[e.id]).sort((a, b) => a.date.localeCompare(b.date) || a.created - b.created)
+          .map(s => kpi(e, s.vals[e.id])).filter(Boolean).map(k => k.val);
+        if (!v.length) return null;
+        let tr = '';
+        if (v.length >= 4) { const d = mean(v.slice(-3)) - mean(v.slice(0, -3).slice(-3)), good = t.lower ? d < 0 : d > 0;
+          tr = Math.abs(d) < (t.unit === '%' ? 2 : 0.5) ? '<span class="muted">→</span>' : `<b style="color:${good ? 'var(--ok)' : '#b44a35'}">${good ? '▲' : '▼'}</b>`; }
+        return { pid, n: v.length, avg: mean(v), best: t.lower ? Math.min(...v) : Math.max(...v), last: v[v.length - 1], tr };
+      }).filter(Boolean).sort((a, b) => t.lower ? a.avg - b.avg : b.avg - a.avg);
+      return `<div class="card"><h2>${esc(e.name)}</h2>
+        <table class="st"><tr><th>Spieler</th><th class="r">Bögen</th><th class="r">Ø ${t.unit}</th><th class="r">bester</th><th class="r">zuletzt</th><th class="r" title="letzte 3 gegenüber den 3 davor">Trend</th></tr>
+        ${rows.map((r, i) => `<tr data-b="gp" data-id="${r.pid}" style="cursor:pointer"><td>${i < 3 ? ['🥇', '🥈', '🥉'][i] + ' ' : ''}${esc(pName(r.pid))}</td><td class="r">${r.n}</td><td class="r"><b>${f1(r.avg)}${u}</b></td><td class="r">${f1(r.best)}${u}</td><td class="r">${f1(r.last)}${u}</td><td class="r">${r.tr || '<span class="muted">–</span>'}</td></tr>`).join('')}</table>
+        <p class="muted" style="margin:6px 0 0;font-size:12px">${t.kpi} · ${t.lower ? 'weniger ist besser' : 'mehr ist besser'} · Trend ab 4 Bögen</p></div>`;
+    }).join('');
+    root.innerHTML = `<button class="btn" data-b="list">← Bögen</button>
+      <div class="card" style="margin-top:10px"><h2>👥 Übersicht aller Spieler</h2>
+        <div class="seg" style="display:flex;gap:6px">${[[30, '30 Tage'], [90, '3 Monate'], [365, '12 Monate'], [0, 'Alle']].map(([d, l]) => `<button class="btn ${gDays === d ? 'primary' : ''}" data-b="gdays" data-id="${d}" style="flex:1;padding:8px 4px;font-size:13px">${l}</button>`).join('')}</div>
+        ${part.length ? `<table class="st" style="margin-top:8px"><tr><th>Spieler</th><th class="r">Bögen</th><th class="r">zuletzt</th></tr>${part.map(r => `<tr data-b="gp" data-id="${r.pid}" style="cursor:pointer"><td>${esc(pName(r.pid))}</td><td class="r">${r.n}</td><td class="r">${dfmt(r.last)}</td></tr>`).join('')}</table>` : '<p class="muted">Keine Bögen in diesem Zeitraum.</p>'}
+        <p class="muted" style="margin:6px 0 0;font-size:12px">Zeile antippen → Verlauf des Spielers.</p></div>${cards}`;
+  }
+
   /* ---------- Übungen verwalten ---------- */
   function drawEx() {
     const ed = editId && editId !== 'new' ? exById(editId) : null, lock = ed && used(ed.id);
@@ -248,6 +282,9 @@
       case 'discard': if (!Object.keys(clean(F.vals)).length || F.id || confirm('Eingetragene Werte verwerfen?')) { F = null; saveF(); go('list'); } break;
       case 'del': if (confirm(`Bogen von ${pName(F.pid)} vom ${dfmt(F.date)} löschen?`)) { sheets = sheets.filter(s => s.id !== F.id); saveSh(); F = null; saveF(); msg = 'Bogen gelöscht.'; go('list'); } break;
       case 'verlauf': go('verlauf'); break;
+      case 'gruppe': go('gruppe'); break;
+      case 'gdays': gDays = +id; drawGroup(); break;
+      case 'gp': verP = id; go('verlauf'); break;
       case 'ex': editId = null; go('ex'); break;
       case 'exnew': editId = 'new'; drawEx(); break;
       case 'exedit': editId = id; drawEx(); window.scrollTo(0, 0); break;
@@ -275,6 +312,8 @@
       back = b; draw();
     },
     hasDraft: () => !!F,
+    reload() { exs = A.LS.get('bogenEx', null) || DEFAULT_EX.map(e => ({ ...e })); sheets = A.LS.get('bogen', []);
+      if (root && root.isConnected && view !== 'form' && view !== 'ex' && document.getElementById('tab-trainer').classList.contains('active') && root.querySelector('[data-b]')) draw(); },
     count: () => sheets.length,
     all: () => sheets,
     exercises: () => exs,

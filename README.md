@@ -13,6 +13,8 @@ Fünf Reiter: **Messen** (Kamera → die 6 nächsten Kugeln mit Abstand), **Spie
 | `bogen.js` | Trainingsbogen: feste Übungen mit Werten je Wurf, Datum + Spieler, Verlauf, eigene Übungen |
 | `rules.js` | Regelkunde: alle 43 Artikel des FIPJP-Reglements ab 1.1.2027 in eigenen Worten + Kapitel „Neu ab 2027“ |
 | `sw.js`, `manifest.webmanifest`, `icon*.{svg,png}` | Offline-Fähigkeit, „Zum Home-Bildschirm“ |
+| `sync.js` | Gemeinsame Daten: Abgleich über Gruppen-Code mit dem Sync-Worker |
+| `worker/boule-sync-worker.js` | Cloudflare Worker + D1 „boule-data“ für die gemeinsamen Daten |
 | `worker/boule-chat-worker.js` | Cloudflare Worker für den Regel-Chat (nicht nach GitHub Pages hochladen nötig) |
 
 ## Einrichtung (nur Browser)
@@ -78,6 +80,14 @@ Fünf Reiter: **Messen** (Kamera → die 6 nächsten Kugeln mit Abstand), **Spie
 - Übungen verwalten (⚙️): eigene Übungen anlegen mit Art „Treffer je Block“, „Abstand in cm“, „Treffer ja/nein je Wurf“ oder „Punkte je Wurf“ und 1–30 Würfen; sortieren, ausblenden. Hat eine Übung Werte, sind Art/Blockgröße fest.
 - Verlauf je Spieler und Übung: zuletzt, Ø, bester Wert, Trend erste 3 → letzte 3, Diagramm mit gleitendem Mittel, letzte 5 Bögen.
 - Ein angefangener Bogen bleibt bei Neustart erhalten. Bögen und Bogen-Übungen sind im Export enthalten (Import: neuerer Stand gewinnt).
+
+## Gemeinsame Daten & Gruppenübersicht (v14)
+- ⚙️ → „Gemeinsame Daten“: einmal „Neue Gruppe anlegen“ (Code ≥ 8 Zeichen), alle anderen tragen denselben Code ein → „Verbinden“.
+- Abgeglichen werden Spieler, Spiele, Trainings, Trainingspläne, Quiz-Stände, Trainingsbögen und Bogen-Übungen. Lizenz-Nr. und Kontakt bleiben auf dem Handy.
+- Offline zuerst: Speichern wie bisher lokal; Abgleich beim Start, beim Zurückkehren in die App, 2,5 s nach jeder Änderung und jede Minute. Beim ersten Verbinden gewinnt der Stand der Gruppe, eigene zusätzliche Einträge werden hochgeladen.
+- Konflikte: der letzte Abgleich gewinnt (je Eintrag). Löschen wird an alle weitergegeben. Jeder mit dem Code darf alles sehen, ändern und löschen.
+- Server: Worker `boule-sync` mit D1-Bindung `DB` und Variable `ALLOWED_ORIGIN`; Code nur als SHA-256-Hash gespeichert.
+- Trainingsbogen → „👥 Übersicht“: alle Spieler je Übung mit Bögen, Ø, bestem und letztem Wert, Trend (letzte 3 gegen die 3 davor), Zeitraum 30 Tage/3/12 Monate/alle; Zeile antippen → Verlauf.
 
 ## Ideen für später
 Turniermodus (Supermêlée), Trainer (Legen/Schießen mit Messung), Messung direkt in den Spielstand übernehmen.

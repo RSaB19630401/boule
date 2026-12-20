@@ -641,6 +641,8 @@
     LS, esc, showTab, players: () => players, pName, settings: () => S,
     // Kamera-Messung für das Training: liefert die n nächsten Abstände (mm) an cb
     measure(n, label, cb) { M.pending = { n, label, cb }; $('btnAgain').click(); showTab('messen'); },
+    // nach dem Abgleich (sync.js): Spieler und Spiele neu aus dem Speicher lesen
+    reload() { players = LS.get('players', []); games = LS.get('games', []); renderPlayers(); renderPast(); try { renderSetupChips(); } catch { /* noch nicht bereit */ } },
   };
   appReady = true;
   renderPlayers();
