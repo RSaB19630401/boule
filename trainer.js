@@ -466,6 +466,7 @@
     if (view === 'plan') return renderPlan();
     if (view === 'pcard') return renderPlanCard();
     if (view === 'jl') return renderJL();
+    if (view === 'bogen') return window.BouleBogen ? BouleBogen.render(root, () => show('home')) : show('home');
   }
 
   function renderHome() {
@@ -473,6 +474,8 @@
     root.innerHTML = `
       <div class="card exc" data-act="plan" style="border:2px solid var(--jack)"><div style="display:flex;gap:12px;align-items:center">
         <span class="exi" style="background:var(--jack)">▦</span><div style="flex:1"><b>Mein Trainingsplan</b><div class="muted">${esc(dueTxt)}</div></div><span>›</span></div></div>
+      <div class="card exc" data-act="bogen" style="border:2px solid var(--blue)"><div style="display:flex;gap:12px;align-items:center">
+        <span class="exi" style="background:var(--blue)">📋</span><div style="flex:1"><b>Trainingsbogen</b><div class="muted">${window.BouleBogen ? (BouleBogen.hasDraft() ? 'Offener Bogen – fortsetzen' : `Werte je Wurf eintragen · ${BouleBogen.count()} Bögen gespeichert`) : ''}</div></div><span>›</span></div></div>
       <div class="row" style="margin-bottom:10px"><button class="btn block" data-act="stats">📊 Auswertung je Spieler</button></div>
       ${CATS.filter(c => EX.some(e => e.cat === c.k && !e.plan)).map(c => `<h2 class="tcat">${c.label}</h2>` + EX.filter(e => e.cat === c.k && !e.plan).map(e => `
         <div class="card exc" data-ex="${e.id}"><div style="display:flex;gap:12px;align-items:center">
@@ -1003,6 +1006,7 @@
     switch (d.act) {
       case 'home': show('home'); break;
       case 'stats': show('stats'); break;
+      case 'bogen': show('bogen'); break;
       case 'plan': setupPlan = null; show('plan'); break;
       case 'pnew': plans[planP] = newPlan(); saveP(); renderPlan(); break;
       case 'prebuild': if (pl) { pl.day = buildDay(pl); saveP(); renderPlan(); } break;

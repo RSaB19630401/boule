@@ -10,6 +10,7 @@ Fünf Reiter: **Messen** (Kamera → die 6 nächsten Kugeln mit Abstand), **Spie
 | `detect.js` | Kugel- und Schweinchenerkennung (OpenCV.js) |
 | `stats.js` | Statistik (Siege, Partner/Gegner, Verlauf, Rangliste) |
 | `trainer.js` | Trainer: Übungskatalog, geführte Einheiten, Auswertung |
+| `bogen.js` | Trainingsbogen: feste Übungen mit Werten je Wurf, Datum + Spieler, Verlauf, eigene Übungen |
 | `rules.js` | Regelkunde: alle 43 Artikel des FIPJP-Reglements ab 1.1.2027 in eigenen Worten + Kapitel „Neu ab 2027“ |
 | `sw.js`, `manifest.webmanifest`, `icon*.{svg,png}` | Offline-Fähigkeit, „Zum Home-Bildschirm“ |
 | `worker/boule-chat-worker.js` | Cloudflare Worker für den Regel-Chat (nicht nach GitHub Pages hochladen nötig) |
@@ -70,6 +71,13 @@ Fünf Reiter: **Messen** (Kamera → die 6 nächsten Kugeln mit Abstand), **Spie
 - Vollständige Abdeckung aller Artikel (1–43, 2 bis, 20 bis) des FIPJP-Reglements, gültig ab 1.1.2027 (Kongress Khon Kaen, 21.11.2026), in eigenen Worten mit allen Zahlen; erstes Kapitel „Neu ab 2027“.
 - Grundlage: französischer FIPJP-Originaltext + offizielle Zusammenfassung der Änderungen. Offizielle DPV-Übersetzung stand noch aus → Begriffe später daran angleichen.
 - Regel-Chat-Worker auf das Reglement 2027 umgestellt; Quiz-Artikelnummern angepasst (gleicher Abstand Art. 30, aufgehobene Kugel Art. 28), neue Frage zum Schweinchenwurf 2027.
+
+## Trainingsbogen (v13)
+- Im Trainer oben „📋 Trainingsbogen“: Datum + Spieler wählen, Werte je Wurf eintippen, speichern („Speichern + nächster Spieler“ behält das Datum).
+- Start-Übungen nach dem Bogen des Trainers: Schweinchen werfen 6–7 m und 7–8 m (Treffer je 6er-Block → Quote), Legen 6/7/8/9 m (12 × Abstand in cm → Mittelwert). Leere Felder zählen nicht mit.
+- Übungen verwalten (⚙️): eigene Übungen anlegen mit Art „Treffer je Block“, „Abstand in cm“, „Treffer ja/nein je Wurf“ oder „Punkte je Wurf“ und 1–30 Würfen; sortieren, ausblenden. Hat eine Übung Werte, sind Art/Blockgröße fest.
+- Verlauf je Spieler und Übung: zuletzt, Ø, bester Wert, Trend erste 3 → letzte 3, Diagramm mit gleitendem Mittel, letzte 5 Bögen.
+- Ein angefangener Bogen bleibt bei Neustart erhalten. Bögen und Bogen-Übungen sind im Export enthalten (Import: neuerer Stand gewinnt).
 
 ## Ideen für später
 Turniermodus (Supermêlée), Trainer (Legen/Schießen mit Messung), Messung direkt in den Spielstand übernehmen.

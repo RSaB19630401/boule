@@ -138,6 +138,12 @@ table.st th{font-size:12px;color:var(--ink-2);font-weight:600}
 table.st td.r,table.st th.r{text-align:right;font-variant-numeric:tabular-nums}
 .filters{display:flex;gap:8px;margin-bottom:10px}
 .filters select{flex:1}
+.bgrid{display:grid;gap:6px}
+.bcell{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--ink-2);text-align:center;min-width:0}
+.bcell input{width:100%;min-width:0;padding:10px 2px;border:1px solid var(--sand-2);border-radius:8px;background:#fff;font-size:17px;text-align:center;font-variant-numeric:tabular-nums}
+.bcell input.bad{border-color:#b44a35;background:#fdecea;outline:2px solid #b44a35}
+.bhit{border:1px solid var(--sand-2);background:#fff;border-radius:8px;padding:6px 0;font-size:12px;line-height:1.3;cursor:pointer;min-height:46px}
+.bhit.on{background:var(--ok);color:#fff;border-color:var(--ok)} .bhit.off{background:#b44a35;color:#fff;border-color:#b44a35}
 .tcat{font-size:15px;margin:16px 2px 8px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.5px}
 .exc{cursor:pointer;padding:12px 14px;margin-bottom:8px}
 .exi{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:#fff;flex:none}
@@ -406,6 +412,7 @@ details.card summary{cursor:pointer}
 <script src="stats.js"></script>
 <script src="detect.js"></script>
 <script src="app.js"></script>
+<script src="bogen.js"></script>
 <script src="trainer.js"></script>
 </body>
 </html>
