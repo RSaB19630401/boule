@@ -61,6 +61,7 @@
     if (view === 'verlauf') return drawVerlauf();
     if (view === 'ex') return drawEx();
     if (view === 'gruppe') return drawGroup();
+    if (view === 'show') return drawShow();
     return drawList();
   }
 
@@ -73,12 +74,12 @@
         <p class="muted" style="margin:0 0 8px">${vis.length} Übungen à ${[...new Set(vis.map(e => e.n))].join('/')} Würfe – Datum und Spieler wählen, Werte eintragen, speichern.</p>
         ${F ? `<button class="btn primary block" data-b="resume">Offenen Bogen fortsetzen (${esc(F.pid ? pName(F.pid) : 'ohne Spieler')} · ${dfmt(F.date)})</button>` :
           `<button class="btn primary block" data-b="new">+ Neuer Bogen</button>`}
-        <div class="row" style="margin-top:8px"><button class="btn" data-b="gruppe">👥 Übersicht</button><button class="btn" data-b="verlauf">📈 Verlauf</button><button class="btn" data-b="ex">⚙️</button></div>
+        <div class="row" style="margin-top:8px"><button class="btn" data-b="show" ${sheets.length ? '' : 'disabled'}>🔍 Bogen</button><button class="btn" data-b="gruppe">👥 Übersicht</button><button class="btn" data-b="verlauf">📈 Verlauf</button><button class="btn" data-b="ex">⚙️</button></div>
         ${window.BouleSync ? (st => `<p class="muted" style="margin:8px 0 0;font-size:12px">${st.code ? (st.err ? '⚠️ Abgleich: ' + esc(st.err) : '☁️ Gemeinsame Daten' + (st.last ? ' · abgeglichen ' + new Date(st.last).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '')) : 'Nur auf diesem Handy – Gruppe verbinden unter ⚙️ oben rechts.'}</p>`)(BouleSync.state()) : ''}</div>
       ${msg ? `<div class="note">${esc(msg)}</div>` : ''}
       <div class="card"><h2>Gespeicherte Bögen</h2>
         ${sheets.length ? `<select class="f" id="bgP" style="margin-bottom:8px"><option value="">Alle Spieler</option>${ps.filter(p => sheets.some(s => s.pid === p.id)).map(p => `<option value="${p.id}" ${p.id === listP ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>` : ''}
-        ${list.length ? `<ul class="hist">${list.slice(0, 40).map(s => `<li data-b="open" data-id="${s.id}" style="cursor:pointer"><span><b>${dfmt(s.date)}</b> · ${esc(pName(s.pid))}<br><span class="muted" style="font-size:13px">${
+        ${list.length ? `<ul class="hist">${list.slice(0, 40).map(s => `<li data-b="show" data-id="${s.id}" style="cursor:pointer"><span><b>${dfmt(s.date)}</b> · ${esc(pName(s.pid))}<br><span class="muted" style="font-size:13px">${
           exs.filter(e => s.vals[e.id]).map(e => { const k = kpi(e, s.vals[e.id]); return k ? `${esc(short(e))} ${k.txt}` : ''; }).filter(Boolean).join(' · ') || 'leer'}</span></span><span>›</span></li>`).join('')}</ul>`
           : '<p class="muted">Noch keine Bögen.</p>'}</div>`;
     msg = '';
@@ -152,10 +153,54 @@
     return true;
   }
 
+  /* ---------- Einzelnen Bogen ansehen ---------- */
+  let showId = null, showFrom = 'list';
+  const cellCol = (e, x, mx) => {
+    if (x == null) return '';
+    if (e.type === 'cm') return x <= 10 ? '#cfe9d6' : x <= 30 ? '#e6f2d9' : x <= 50 ? '#f8e7c4' : '#f5d0c6';
+    if (e.type === 'hit') return x ? '#cfe9d6' : '#f5d0c6';
+    const q = x / mx; return q >= 0.67 ? '#cfe9d6' : q >= 0.34 ? '#f8e7c4' : '#f5d0c6';
+  };
+  function drawShow() {
+    let s = sheets.find(x => x.id === showId);
+    if (!s) s = sheets.slice().sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created)[0];
+    if (!s) return go('list');
+    showId = s.id;
+    const ps = A.players().filter(p => sheets.some(x => x.pid === p.id)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    const mine = sheets.filter(x => x.pid === s.pid).sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
+    const idx = mine.findIndex(x => x.id === s.id), older = mine[idx + 1], newer = mine[idx - 1];
+    const cards = exs.filter(e => s.vals[e.id] && s.vals[e.id].some(v => v != null)).map(e => {
+      const v = s.vals[e.id], k = kpi(e, v), t = TYPES[e.type];
+      // Vergleich mit dem Ø aller anderen Bögen dieses Spielers
+      const oth = mine.filter(x => x.id !== s.id && x.vals[e.id]).map(x => kpi(e, x.vals[e.id])).filter(Boolean).map(x => x.val);
+      const avg = oth.length ? oth.reduce((a, b) => a + b, 0) / oth.length : null, d = avg == null || !k ? null : k.val - avg;
+      const good = d != null && (t.lower ? d < 0 : d > 0), u = t.unit === '%' ? ' %' : ' ' + t.unit;
+      let grid;
+      if (e.type === 'block') grid = `<div class="bgrid" style="grid-template-columns:repeat(${Math.min(slots(e), 4)},1fr)">${Array.from({ length: slots(e) }, (_, i) => {
+        const a = i * e.block + 1, b = Math.min(e.n, (i + 1) * e.block), mx = b - a + 1;
+        return `<div class="bshow" style="background:${cellCol(e, v[i], mx)}"><span>Kugel ${a}–${b}</span><b>${v[i] == null ? '–' : `${v[i]} / ${mx}`}</b></div>`; }).join('')}</div>`;
+      else grid = `<div class="bgrid" style="grid-template-columns:repeat(6,1fr)">${Array.from({ length: e.n }, (_, i) => `<div class="bshow" style="background:${cellCol(e, v[i], e.max)}"><span>${i + 1}</span><b>${
+        v[i] == null ? '–' : e.type === 'hit' ? (v[i] ? '✓' : '✗') : f1(v[i])}</b></div>`).join('')}</div>`;
+      return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 style="margin:0">${esc(e.name)}</h2><b style="white-space:nowrap">${k ? k.txt : '–'}</b></div>
+        <div class="muted" style="font-size:13px;margin-bottom:6px">${t.kpi}${k ? ' · ' + esc(k.sub) : ''}${d != null && Math.abs(d) >= 0.05 ? ` · <span style="color:${good ? 'var(--ok)' : '#b44a35'}">${d > 0 ? '+' : ''}${f1(d)}${t.unit === '%' ? ' %-Pkt.' : u} zum Ø (${f1(avg)}${u})</span>` : avg != null ? ` · wie Ø (${f1(avg)}${u})` : ''}</div>${grid}</div>`;
+    }).join('');
+    root.innerHTML = `<button class="btn" data-b="${showFrom}">← ${showFrom === 'verlauf' ? 'Verlauf' : 'Bögen'}</button>
+      <div class="card" style="margin-top:10px"><h2>🔍 Bogen ansehen</h2>
+        <div class="filters" style="margin:0"><select class="f" id="bsP">${ps.map(p => `<option value="${p.id}" ${p.id === s.pid ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+        <select class="f" id="bsD">${mine.map(x => `<option value="${x.id}" ${x.id === s.id ? 'selected' : ''}>${dfmt(x.date)}${mine.filter(y => y.date === x.date).length > 1 ? ' (' + new Date(x.created).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ')' : ''}</option>`).join('')}</select></div>
+        <div class="row" style="margin-top:8px"><button class="btn" data-b="show" data-id="${older ? older.id : ''}" ${older ? '' : 'disabled'}>‹ älter</button><button class="btn" data-b="show" data-id="${newer ? newer.id : ''}" ${newer ? '' : 'disabled'}>neuer ›</button><button class="btn" data-b="open" data-id="${s.id}">✎ Ändern</button></div>
+        <p class="muted" style="margin:8px 0 0;font-size:12px">Bogen ${mine.length - idx} von ${mine.length} · Vergleich mit dem Ø der übrigen Bögen von ${esc(pName(s.pid))}${exs.some(e => e.type === 'cm' && s.vals[e.id]) ? ' · Farben Legen: ≤ 10 / ≤ 30 / ≤ 50 / > 50 cm' : ''}</p></div>
+      ${cards || '<div class="card muted">Dieser Bogen ist leer.</div>'}`;
+    document.getElementById('bsP').onchange = ev => { const l = sheets.filter(x => x.pid === ev.target.value).sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
+      // gleiches Datum beim anderen Spieler, sonst dessen neuester Bogen
+      showId = (l.find(x => x.date === s.date) || l[0]).id; drawShow(); };
+    document.getElementById('bsD').onchange = ev => { showId = ev.target.value; drawShow(); };
+  }
+
   /* ---------- Verlauf ---------- */
   function series(pid, e) {
     const list = sheets.filter(s => s.pid === pid && s.vals[e.id]).sort((a, b) => a.date.localeCompare(b.date) || a.created - b.created);
-    return list.map(s => ({ date: s.date, k: kpi(e, s.vals[e.id]) })).filter(x => x.k);
+    return list.map(s => ({ id: s.id, date: s.date, k: kpi(e, s.vals[e.id]) })).filter(x => x.k);
   }
   function chart(pts, e) {
     const t = TYPES[e.type], n = pts.length, W = 320, H = 150, L = 34, R = 8, T = 10, B = 22;
@@ -187,7 +232,7 @@
         ${chart(pts, e)}
         <p class="muted" style="margin:4px 0 0;font-size:13px">${t.kpi} in ${t.unit} · ${t.lower ? 'weniger ist besser' : 'mehr ist besser'}${pts.length >= 3 ? ' · gestrichelt: Mittel der letzten 3' : ''}</p>
         <table class="st" style="margin-top:6px"><tr><th>Datum</th><th class="r">${t.kpi}</th><th class="r">Würfe</th></tr>
-        ${pts.slice(-5).reverse().map(p => `<tr><td>${dfmt(p.date)}</td><td class="r"><b>${p.k.txt}</b></td><td class="r">${esc(p.k.sub)}</td></tr>`).join('')}</table></div>`;
+        ${pts.slice(-5).reverse().map(p => `<tr data-b="show" data-id="${p.id}" style="cursor:pointer"><td>${dfmt(p.date)}</td><td class="r"><b>${p.k.txt}</b></td><td class="r">${esc(p.k.sub)}</td></tr>`).join('')}</table></div>`;
     }).join('') : '';
     root.innerHTML = `<button class="btn" data-b="list">← Bögen</button>
       ${ps.length ? `<div style="margin-top:10px"><select class="f" id="bgVP">${ps.map(p => `<option value="${p.id}" ${p.id === verP ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>${cards}`
@@ -282,6 +327,7 @@
       case 'discard': if (!Object.keys(clean(F.vals)).length || F.id || confirm('Eingetragene Werte verwerfen?')) { F = null; saveF(); go('list'); } break;
       case 'del': if (confirm(`Bogen von ${pName(F.pid)} vom ${dfmt(F.date)} löschen?`)) { sheets = sheets.filter(s => s.id !== F.id); saveSh(); F = null; saveF(); msg = 'Bogen gelöscht.'; go('list'); } break;
       case 'verlauf': go('verlauf'); break;
+      case 'show': if (d.id === '' && t.disabled) break; if (view === 'list' || view === 'verlauf') showFrom = view; showId = id || null; go('show'); break;
       case 'gruppe': go('gruppe'); break;
       case 'gdays': gDays = +id; drawGroup(); break;
       case 'gp': verP = id; go('verlauf'); break;

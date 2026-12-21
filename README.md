@@ -89,5 +89,9 @@ Fünf Reiter: **Messen** (Kamera → die 6 nächsten Kugeln mit Abstand), **Spie
 - Server: Worker `boule-sync` mit D1-Bindung `DB` und Variable `ALLOWED_ORIGIN`; Code nur als SHA-256-Hash gespeichert.
 - Trainingsbogen → „👥 Übersicht“: alle Spieler je Übung mit Bögen, Ø, bestem und letztem Wert, Trend (letzte 3 gegen die 3 davor), Zeitraum 30 Tage/3/12 Monate/alle; Zeile antippen → Verlauf.
 
+## Einzelnen Bogen ansehen (v15)
+- Trainingsbogen → „🔍 Bogen“ oder einen gespeicherten Bogen bzw. eine Verlaufszeile antippen: Spieler und Datum wählen, ‹ älter / neuer › blättern.
+- Zeigt jede Übung wie auf dem Papierbogen (Werte je Kugel bzw. Treffer je Block, farbig nach Güte), Kennzahl und Abweichung zum Ø der übrigen Bögen des Spielers. „✎ Ändern“ öffnet die Eingabe.
+
 ## Ideen für später
 Turniermodus (Supermêlée), Trainer (Legen/Schießen mit Messung), Messung direkt in den Spielstand übernehmen.
