@@ -87,7 +87,9 @@
   }
   const short = e => e.name.replace(/^Schweinchen werfen/, 'Sau').replace(/^Legen /, 'L ');
 
-  function newSheet(date, pid) { F = { id: null, date: date || today(), pid: pid || '', vals: {} }; saveF(); }
+  // zuletzt gewählter Spieler (nur auf diesem Handy) als Vorschlag für den nächsten neuen Bogen
+  const lastP = () => { const id = A.LS.get('bogenLastP', ''); return activePlayers().some(p => p.id === id) ? id : ''; };
+  function newSheet(date, pid) { F = { id: null, date: date || today(), pid: pid ?? lastP(), vals: {} }; saveF(); }
   function openSheet(s) { F = { id: s.id, date: s.date, pid: s.pid, vals: JSON.parse(JSON.stringify(s.vals)) }; saveF(); }
 
   function drawForm() {
@@ -95,6 +97,7 @@
     if (F.pid && !ps.some(p => p.id === F.pid)) { const p = A.players().find(x => x.id === F.pid); if (p) ps.push(p); }
     const dup = F.pid && sheets.find(s => s.pid === F.pid && s.date === F.date && s.id !== F.id);
     root.innerHTML = `<button class="btn" data-b="list">← Bögen</button>
+      ${F.pid ? `<div class="bwho">📋 <b>${esc(pName(F.pid))}</b> · ${dfmt(F.date)}${F.id ? ' · bearbeiten' : ''}</div>` : ''}
       <div class="card" style="margin-top:10px"><h2>${F.id ? 'Bogen bearbeiten' : 'Neuer Bogen'}</h2>
         <div class="filters" style="margin:0"><input class="f" type="date" id="bgDate" value="${F.date}" max="${today()}">
         <select class="f" id="bgPid"><option value="">Spieler wählen …</option>${ps.map(p => `<option value="${p.id}" ${p.id === F.pid ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
@@ -107,7 +110,7 @@
       <div class="row"><button class="btn" data-b="discard">${F.id ? 'Änderungen verwerfen' : 'Verwerfen'}</button>${F.id ? '<button class="btn" data-b="del" style="color:var(--bad,#b44a35)">Bogen löschen</button>' : ''}</div>`;
     msg = '';
     document.getElementById('bgDate').onchange = ev => { F.date = ev.target.value || today(); saveF(); drawForm(); };
-    document.getElementById('bgPid').onchange = ev => { F.pid = ev.target.value; saveF(); drawForm(); };
+    document.getElementById('bgPid').onchange = ev => { F.pid = ev.target.value; if (F.pid) A.LS.set('bogenLastP', F.pid); saveF(); drawForm(); };
   }
   function exCard(e) {
     const v = F.vals[e.id] || [], k = kpi(e, v), t = TYPES[e.type];

@@ -93,5 +93,9 @@ Fünf Reiter: **Messen** (Kamera → die 6 nächsten Kugeln mit Abstand), **Spie
 - Trainingsbogen → „🔍 Bogen“ oder einen gespeicherten Bogen bzw. eine Verlaufszeile antippen: Spieler und Datum wählen, ‹ älter / neuer › blättern.
 - Zeigt jede Übung wie auf dem Papierbogen (Werte je Kugel bzw. Treffer je Block, farbig nach Güte), Kennzahl und Abweichung zum Ø der übrigen Bögen des Spielers. „✎ Ändern“ öffnet die Eingabe.
 
+## Bogen-Eingabe: Name sichtbar, Spieler gemerkt (v16)
+- Beim Eintragen bleibt oben eine Leiste „📋 Name · Datum“ stehen, auch beim Scrollen.
+- Ein neuer Bogen schlägt den zuletzt gewählten Spieler vor (je Handy, wird nicht abgeglichen). „Speichern + nächster Spieler“ startet weiter ohne Vorauswahl.
+
 ## Ideen für später
 Turniermodus (Supermêlée), Trainer (Legen/Schießen mit Messung), Messung direkt in den Spielstand übernehmen.
