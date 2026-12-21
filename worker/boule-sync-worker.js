@@ -36,6 +36,8 @@ export default {
   async fetch(req, env) {
     const { ok, h } = cors(req, env);
     if (req.method === 'OPTIONS') return new Response(null, { headers: h });
+    // Wer die Server-Adresse im Browser öffnet, landet in der App
+    if (req.method === 'GET' || req.method === 'HEAD') return Response.redirect('https://rsab19630401.github.io/boule/', 302);
     if (req.method !== 'POST') return new Response('Nur POST', { status: 405, headers: h });
     if (!ok) return json({ error: 'Origin nicht erlaubt' }, 403, h);
     if (!env.DB) return json({ error: 'Datenbank nicht verbunden (Bindung DB fehlt)' }, 500, h);

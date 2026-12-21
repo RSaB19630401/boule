@@ -141,6 +141,8 @@ export default {
   async fetch(req, env) {
     const h = cors(req, env);
     if (req.method === 'OPTIONS') return new Response(null, { headers: h });
+    // Wer die Server-Adresse im Browser öffnet, landet in der App
+    if (req.method === 'GET' || req.method === 'HEAD') return Response.redirect('https://rsab19630401.github.io/boule/', 302);
     if (req.method !== 'POST') return new Response('Nur POST', { status: 405, headers: h });
     const origin = req.headers.get('Origin') || '';
     const allowed = (env.ALLOWED_ORIGIN || '').split(',').map(s => s.trim()).filter(Boolean);
