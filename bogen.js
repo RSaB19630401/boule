@@ -99,8 +99,8 @@
     root.innerHTML = `<button class="btn" data-b="list">← Bögen</button>
       ${F.pid ? `<div class="bwho">📋 <b>${esc(pName(F.pid))}</b> · ${dfmt(F.date)}${F.id ? ' · bearbeiten' : ''}</div>` : ''}
       <div class="card" style="margin-top:10px"><h2>${F.id ? 'Bogen bearbeiten' : 'Neuer Bogen'}</h2>
-        <div class="filters" style="margin:0"><input class="f" type="date" id="bgDate" value="${F.date}" max="${today()}">
-        <select class="f" id="bgPid"><option value="">Spieler wählen …</option>${ps.map(p => `<option value="${p.id}" ${p.id === F.pid ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
+        <div class="bwhen"><input class="f" type="date" id="bgDate" value="${F.date}" max="${today()}">
+        <select class="f" id="bgPid"><option value="">Spieler</option>${ps.map(p => `<option value="${p.id}" ${p.id === F.pid ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
         ${msg ? `<div class="note" style="margin-top:8px">${esc(msg)}</div>` : ''}
         ${!ps.length ? '<div class="note" style="margin-top:8px">Erst im Reiter „Spieler“ Spieler anlegen.</div>' : ''}
         ${dup ? `<div class="note" style="margin-top:8px">Für ${esc(pName(F.pid))} gibt es am ${dfmt(F.date)} schon einen Bogen. <button class="btn" data-b="open" data-id="${dup.id}">Diesen öffnen</button></div>` : ''}</div>

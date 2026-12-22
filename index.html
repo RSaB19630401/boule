@@ -142,6 +142,10 @@ table.st td.r,table.st th.r{text-align:right;font-variant-numeric:tabular-nums}
 .bcell{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--ink-2);text-align:center;min-width:0}
 .bcell input{width:100%;min-width:0;padding:10px 2px;border:1px solid var(--sand-2);border-radius:8px;background:#fff;font-size:17px;text-align:center;font-variant-numeric:tabular-nums}
 .bcell input.bad{border-color:#b44a35;background:#fdecea;outline:2px solid #b44a35}
+.bwhen{display:grid;grid-template-columns:minmax(0,9fr) minmax(0,11fr);gap:8px}
+.bwhen input,.bwhen select{width:100%;min-width:0;box-sizing:border-box;margin:0}
+.bwhen input[type=date]{-webkit-appearance:none;appearance:none;text-align:left;padding-left:10px;padding-right:6px}
+.bwhen input[type=date]::-webkit-date-and-time-value{text-align:left}
 .bwho{position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:4;margin:10px 0 0;padding:10px 14px;border-radius:12px;background:var(--ink,#2a241d);color:#fff;font-size:16px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .bshow{border-radius:8px;padding:5px 2px;text-align:center;font-size:11px;color:var(--ink-2);background:#f3eee3;display:flex;flex-direction:column;gap:1px;min-width:0}
 .bshow b{font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
